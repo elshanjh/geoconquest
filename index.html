@@ -775,6 +775,13 @@ button.opt:hover:not(:disabled){background:#2d4170}
 .bigimg{display:grid;place-items:center;margin:-4px 0 14px}
 .bigimg img{max-height:150px;max-width:100%;border-radius:10px;box-shadow:0 8px 24px #0008}
 .bigimg svg{filter:drop-shadow(0 6px 14px #000a)}
+.regbanner{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:3500;text-align:center;padding:18px 30px;border-radius:20px;background:#101a33f2;border:2px solid var(--c);box-shadow:0 0 40px -6px var(--c),0 20px 60px #000a;animation:bannerIn 3.2s ease forwards;pointer-events:none;min-width:280px}
+.regbanner .t1{font-size:15px;color:var(--muted);font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.regbanner .t2{font-size:30px;font-weight:900;margin-top:4px}
+.regbanner .t3{font-size:18px;font-weight:700;color:var(--gold);margin-top:2px}
+@keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-20px) scale(.8)}10%{opacity:1;transform:translate(-50%,0) scale(1.05)}16%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}
+.cty.held{filter:drop-shadow(0 0 5px var(--hc))}
+.regbadge{pointer-events:none;transform:translate(-50%,-50%);width:max-content;font-size:12px;font-weight:900;padding:3px 9px;border-radius:12px;background:#0b1020e6;border:2px solid var(--c);color:#fff;box-shadow:0 0 14px -2px var(--c)}
 .big321{font-family:Roboto,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:110px;font-weight:700;text-align:center;line-height:1;margin:10px 0;color:var(--gold);text-shadow:0 0 30px rgba(255,200,61,.6);animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 .readyrow{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--glass2);border-radius:12px;margin-top:8px;font-weight:700}
 .hstar{pointer-events:none;transform:translate(-50%,-100%);filter:drop-shadow(0 2px 3px #000)}
@@ -1965,7 +1972,15 @@ function resolve(g){
     return showResult(g,{...base,outcome:"defended"});
   }
 }
-function showResult(g,res){ const s=g.s; s.result=res; s.phase="result"; s.deadline=Date.now()+RESULT_MS; g.secret=null; }
+function regionHolders(g){ const out={}; for (const [k,r] of Object.entries(g.MAP.regions)){ const o=g.s.owner[r.members[0]]; if(o && r.members.every(c=>g.s.owner[c]===o)) out[k]=o; } return out; }
+function showResult(g,res){
+  const s=g.s, before=s.regionHolders||{}, after=regionHolders(g), ev=[];
+  for (const k of Object.keys(g.MAP.regions)){
+    if (after[k] && after[k]!==before[k]){ ev.push({k, pid:after[k], type:"gain"}); log(g,`👑 ${P(g,after[k]).name} completed ${g.MAP.regions[k].name} (+${g.MAP.regions[k].bonus})`); }
+    else if (before[k] && !after[k]){ ev.push({k, pid:before[k], type:"lose", by:s.cur&&s.cur.attacker}); log(g,`💔 ${P(g,before[k]).name} lost the ${g.MAP.regions[k].name} bonus`); }
+  }
+  s.regionHolders=after; res.regionEvents=ev;
+  s.result=res; s.phase="result"; s.deadline=Date.now()+RESULT_MS+(ev.length?1500:0); g.secret=null; }
 
 function tick(g,now=Date.now()){
   const s=g.s; if(!s.deadline||now<s.deadline) return false;
@@ -2090,6 +2105,7 @@ function sounds(prev,v){
   if (v.phase==="turn" && v.cur.attacker===my) SFX.turn();
   if (v.phase==="blitz") SFX.blitz();
   if ((v.phase==="duel1"||v.phase==="question") ) SFX.attack();
+  if (v.phase==="result" && v.result.regionEvents && v.result.regionEvents.length) setTimeout(()=>regionBanner(v.result.regionEvents),900);
   if (v.phase==="result"){ const o=v.result.outcome; if(["captured","homeland","hit"].includes(o)){ SFX.good(); if(v.cur.attacker===my||isLocal) confetti(P(v.cur.attacker).color);} else SFX.bad(); }
 }
 
@@ -2149,8 +2165,13 @@ function renderMap(){
     layers[code].setStyle(col? {fillColor:col,fillOpacity:.55,color:"#ffffff",weight:1.5,opacity:.9} : {fillColor:"#0b1b33",fillOpacity:.18,color:"#ffffff",weight:1.1,opacity:.7});
     for (const p of pathsOf(code)){ p.classList.toggle("target",clickable.includes(code)); p.classList.toggle("sel",selected===code); p.classList.toggle("attacked",!!(v.cur&&v.cur.target===code&&!["turn","draft","blitz","blitzResult"].includes(v.phase))); }
   }
+  // completed regions: thick border in owner colour + crown badge
+  const holders={}; for(const p of v.players) for(const k of v.scores[p.id].regions) holders[k]=p;
+  for (const [k,r] of Object.entries(MAP.regions)){ const hp=holders[k]; for(const code of r.members){ if(hp) layers[code].setStyle({color:hp.color,weight:3,opacity:1,fillOpacity:.7}); for(const p of pathsOf(code)){ p.classList.toggle("held",!!hp); if(hp) p.style.setProperty("--hc",hp.color); } } }
   // markers
   markLayer.clearLayers();
+  for (const [k,hp] of Object.entries(holders)){ const m=MAP.regions[k].members; const la=m.reduce((a,c)=>a+C[c].label[0],0)/m.length, lo=m.reduce((a,c)=>a+C[c].label[1],0)/m.length;
+    L.marker([la-0.6,lo],{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:`<div class="regbadge" style="--c:${hp.color}">👑 ${esc(MAP.regions[k].name)} +${MAP.regions[k].bonus}</div>`})}).addTo(markLayer); }
   for (const p of v.players){ if(!p.homeland) continue; const holds=v.owner[p.homeland]===p.id; const [la,lo]=C[p.homeland].label;
     L.marker([la,lo],{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:`<svg class="hstar" width="24" height="24" viewBox="-12 -12 24 24" style="margin-top:-8px"><path d="M0,-11 L3.2,-3.4 11,-3.4 4.8,1.6 7,9.5 0,5 -7,9.5 -4.8,1.6 -11,-3.4 -3.2,-3.4Z" fill="${holds?p.color:"#9aa3b5"}" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>`})}).addTo(markLayer); }
   for (const [code,l] of Object.entries(v.level)){ if(!l||!v.owner[code]) continue; const [la,lo]=C[code].label;
@@ -2330,6 +2351,7 @@ function renderResult(q,r,c){
       h+=`<div class="res-row"><span>${pname(id)}${id===r.winner?" 🏆":""}</span><span>${a?fmt(a.value):"no answer"} <span class="small">${off}</span></span></div>`; }
     if (r.reason==="tiezone") h+=`<div class="small" style="text-align:center;margin-top:8px">Near-tie → speed advantage to ${pname(r.fast)} ⚡</div>`;
   } else h+=`<div class="qtext">${esc(q.text)}</div>${optsReveal(q,r)}<div class="outcome" style="color:${col}">${txt}</div>`;
+  for (const e of (r.regionEvents||[])){ const p=P(e.pid), rg=MAP.regions[e.k]; h+=`<div class="res-row" style="border:2px solid ${p.color};justify-content:center"><span>${e.type==="gain"?`👑 ${pname(e.pid)} completed ${esc(rg.name)} — +${rg.bonus}`:`💔 ${pname(e.pid)} lost the ${esc(rg.name)} bonus`}</span></div>`; }
   return h;
 }
 function renderEnd(box){
@@ -2349,6 +2371,12 @@ setInterval(()=>{ if(!V) return; const tl=timeLeft(), sec=Math.ceil(tl);
 },200);
 
 // ---------- misc ----------
+function regionBanner(evs){
+  evs.forEach((e,i)=>setTimeout(()=>{ const p=P(e.pid), r=MAP.regions[e.k], d=document.createElement("div"); d.className="regbanner"; d.style.setProperty("--c",p.color);
+    d.innerHTML = e.type==="gain"? `<div class="t1">Region conquered</div><div class="t2" style="color:${p.color}">👑 ${esc(p.name)} holds ${esc(r.name)}</div><div class="t3">+${r.bonus} bonus points while they hold it</div>`
+      : `<div class="t1">Region broken</div><div class="t2">💔 ${esc(p.name)} lost ${esc(r.name)}</div><div class="t3">−${r.bonus} bonus${e.by?` · broken by ${esc(P(e.by).name)}`:""}</div>`;
+    document.body.appendChild(d); if(e.type==="gain"){ beep([523,659,784,1047,1319],.12,"triangle"); confetti(p.color); } else beep([392,330,262],.16,"sawtooth",.06); setTimeout(()=>d.remove(),3300); }, i*3300));
+}
 function confetti(col){ const cols=[col,"#ffc83d","#ffffff","#ff5fb0","#3d8bff"]; for(let i=0;i<60;i++){ const d=document.createElement("div"); d.className="confetti"; d.style.left=(50+(Math.random()-.5)*20)+"vw"; d.style.top="40vh"; d.style.background=cols[i%cols.length]; d.style.setProperty("--dx",(Math.random()-.5)*700+"px"); d.style.setProperty("--dy",(Math.random()*500-150)+"px"); d.style.setProperty("--r",Math.random()*720+"deg"); document.body.appendChild(d); setTimeout(()=>d.remove(),1700); } }
 function toast(msg){ const t=document.createElement("div"); t.textContent=msg; t.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#ff4d4d;color:#fff;padding:11px 18px;border-radius:12px;z-index:4000;font-weight:700"; document.body.appendChild(t); setTimeout(()=>t.remove(),3000); }
 function rules(){

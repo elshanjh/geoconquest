@@ -1314,12 +1314,12 @@ RS:{e:[["What is the capital of Serbia?","Belgrade","Novi Sad","Niš","Kragujeva
 ["Which Serbian tennis player has won a record number of Grand Slam titles?","Novak Djokovic","Janko Tipsarević","Viktor Troicki","Ana Ivanović"],
 ["Belgrade sits where the Sava river joins which river?","Danube","Drina","Morava","Tisza"]],
 h:[["What is the name of Belgrade's historic fortress and park?","Kalemegdan","Petrovaradin","Golubac","Smederevo"],
-["Which famous music festival is held at Petrovaradin Fortress in Novi Sad?","EXIT","Sziget","Tomorrowland","Guča"],
+["Which famous music festival is held at Petrovaradin Fortress in Novi Sad?","EXIT Festival","Sziget Festival","Tomorrowland","Guča Trumpet Festival"],
 ["Who founded the independent Serbian Orthodox Church in 1219?","Saint Sava","Stefan Nemanja","Tsar Dušan","Prince Lazar"]],
 x:[["Which Serbian director has won the Palme d'Or twice?","Emir Kusturica","Dušan Makavejev","Srđan Dragojević","Goran Paskaljević"],
 ["The Iron Gates gorge on the Danube forms Serbia's border with which country?","Romania","Bulgaria","Hungary","Croatia"]],
 n:[["How high is Midžor, the highest peak in central Serbia?",2169,"m"],
-["In what year was the first EXIT festival held?",2000,"","y"],
+["In what year was the first EXIT Festival held in Novi Sad?",2000,"","y"],
 ["How long is the Danube's course through Serbia?",588,"km"]]},
 
 SK:{e:[["What is the capital of Slovakia?","Bratislava","Košice","Žilina","Nitra"],
@@ -1847,8 +1847,8 @@ function checkReady(g){ const s=g.s; if (s.players.filter(p=>p.connected).every(
 function startRound(g){
   const s=g.s; s.turnIdx=0; s.golden=null;
   const isGolden = false; // golden blitz removed (too strong)
-  if (!s.settings.blitz){ // rotate order each round
-    const k=(s.round-1)%s.order.length; s.roundOrder=s.order.slice(k).concat(s.order.slice(0,k)); return beginTurn(g);
+  if (!s.settings.blitz){ // same order every round: A,B,C,D, A,B,C,D… (nobody gets two turns in a row)
+    s.roundOrder=s.order.slice(); return beginTurn(g);
   }
   const q=blitzQuestion(g); g.secret=q.secret;
   s.phase="blitz"; s.cur={q:q.pub, answers:{}, answering:s.players.map(p=>p.id), golden:isGolden, shownAt:Date.now()};

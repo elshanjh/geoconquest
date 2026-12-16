@@ -1832,7 +1832,8 @@ function blitzQuestion(g){
 }
 
 // ---------- flow ----------
-function roundReady(g){ const s=g.s; s.phase="ready"; s.ready={}; s.cur=null; s.result=null; s.deadline=0; }
+function roundReady(g){ const s=g.s; if(!s.settings.blitz) return startRound(g); // no Blitz: no ready screen or countdown
+  s.phase="ready"; s.ready={}; s.cur=null; s.result=null; s.deadline=0; }
 function checkReady(g){ const s=g.s; if (s.players.filter(p=>p.connected).every(p=>s.ready[p.id])){ s.phase="countdown"; s.deadline=Date.now()+COUNT_MS; } }
 function startRound(g){
   const s=g.s; s.turnIdx=0; s.golden=null;

@@ -713,7 +713,7 @@ label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px;font-wei
 .cty.sel{stroke:#fff!important;stroke-width:4px!important;filter:drop-shadow(0 0 10px #fff)}
 .cty.attacked{filter:drop-shadow(0 0 12px rgba(255,80,80,1));stroke:#fff!important;stroke-width:3px!important}
 .clabel{margin-top:9px;color:#fff;font:800 11px Roboto,system-ui,-apple-system,'Segoe UI',sans-serif;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap;text-align:center;pointer-events:none;transform:translate(-50%,-50%);width:max-content}
-.z3 .clabel,.z4 .clabel.sm{display:none}
+.z3 .clabel,.z4 .clabel.sm,.rv .clabel{display:none}
 .z6 .clabel,.z7 .clabel{font-size:14px}
 .hmk{pointer-events:none;transform:translate(-50%,-100%);text-align:center;width:max-content;line-height:1}
 .hmk .crown{font-size:22px;filter:drop-shadow(0 2px 3px #000)}
@@ -781,6 +781,15 @@ button.opt:hover:not(:disabled){background:#2d4170}
 .regbanner .t3{font-size:18px;font-weight:700;color:var(--gold);margin-top:2px}
 @keyframes bannerIn{0%{opacity:0;transform:translate(-50%,-20px) scale(.8)}10%{opacity:1;transform:translate(-50%,0) scale(1.05)}16%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}
 .cty.held{filter:drop-shadow(0 0 5px var(--hc))}
+.cty.reghl{stroke:#7fe3ff!important;stroke-width:3px!important;filter:drop-shadow(0 0 6px rgba(127,227,255,.9))}
+.cty.regdim{opacity:.35}
+.reg{cursor:pointer;border-radius:8px;padding:5px 6px!important;margin:0 -6px}
+.reg:hover,.reg.open{background:rgba(255,255,255,.05)}
+.regmembers{grid-column:1/3;display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.regmembers span{font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.07);border-left:3px solid var(--oc)}
+.rvlabel{pointer-events:none;transform:translate(-50%,-50%);width:max-content;font-size:13px;font-weight:900;color:#fff;text-transform:uppercase;letter-spacing:1px;text-shadow:0 1px 4px #000,0 0 10px #000;text-align:center;line-height:1.1}
+.rvlabel small{display:block;font-size:11px;color:var(--gold);letter-spacing:0}
+#tools button.on{background:var(--gold);color:#241500}
 .regbadge{pointer-events:none;transform:translate(-50%,-50%);width:max-content;font-size:12px;font-weight:900;padding:3px 9px;border-radius:12px;background:#0b1020e6;border:2px solid var(--c);color:#fff;box-shadow:0 0 14px -2px var(--c)}
 .big321{font-family:Roboto,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:110px;font-weight:700;text-align:center;line-height:1;margin:10px 0;color:var(--gold);text-shadow:0 0 30px rgba(255,200,61,.6);animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 .readyrow{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:var(--glass2);border-radius:12px;margin-top:8px;font-weight:700}
@@ -843,7 +852,7 @@ button.opt:hover:not(:disabled){background:#2d4170}
   <div id="mapwrap">
     <div id="map"></div>
     <div id="hud"></div>
-    <div id="tools"><button id="muteBtn" title="Sound">🔊</button><button id="rulesBtn3">Rules</button></div>
+    <div id="tools"><button id="muteBtn" title="Sound">🔊</button><button id="regViewBtn" title="Show regions">🗺 Regions</button><button id="rulesBtn3">Rules</button></div>
     <div id="selcard" class="hidden"></div>
   </div>
   <div id="side">
@@ -2020,6 +2029,7 @@ const PREFIX="elshan-geoconq-v2-";
 const store={get:(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let myId=store.get("gcq_id",null); if(!myId){ myId=Math.random().toString(36).slice(2,10); store.set("gcq_id",myId); }
 let isHost=false,isLocal=false,game=null,peer=null,conns={},hostConn=null,roomCode=null;
+let regionView=false, openRegion=null;
 let V=null,recvAt=0,selected=null,shownQ={},myAnswer={},lastPhaseKey="";
 const QB={QUESTIONS,CAPITALS,BLITZ_NAMES};
 
@@ -2150,6 +2160,7 @@ function buildMap(){
     L.marker(c.label,{interactive:false,icon:L.divIcon({className:"",html:`<div class="clabel ${big?"":"sm"}" id="lbl-${code}">${esc(c.name)}</div>`,iconSize:[0,0]})}).addTo(labelLayer);
   }
   lmap.fitBounds([[36,-11],[69,52]]);
+  $("#regViewBtn").onclick=()=>{ regionView=!regionView; $("#regViewBtn").classList.toggle("on",regionView); $("#map").classList.toggle("rv",regionView); renderGame(); };
   const zc=()=>{ const z=Math.floor(lmap.getZoom()); $("#map").className=$("#map").className.replace(/\bz\d\b/g,"")+" z"+z; };
   lmap.on("zoomend",()=>{ zc(); drawArrow(); }); zc();
 }
@@ -2168,8 +2179,17 @@ function renderMap(){
   // completed regions: thick border in owner colour + crown badge
   const holders={}; for(const p of v.players) for(const k of v.scores[p.id].regions) holders[k]=p;
   for (const [k,r] of Object.entries(MAP.regions)){ const hp=holders[k]; for(const code of r.members){ if(hp) layers[code].setStyle({color:hp.color,weight:3,opacity:1,fillOpacity:.7}); for(const p of pathsOf(code)){ p.classList.toggle("held",!!hp); if(hp) p.style.setProperty("--hc",hp.color); } } }
+  // region view (every country tinted by its region) and single-region highlight
+  const RCOL=["#e6194b","#3cb44b","#ffe119","#4363d8","#f58231","#911eb4","#46f0f0","#f032e6","#bcf60c","#fabebe","#008080"];
+  const rkeys=Object.keys(MAP.regions);
+  for (const [code,c] of Object.entries(C)){
+    if (regionView) layers[code].setStyle({fillColor:RCOL[rkeys.indexOf(c.region)%RCOL.length],fillOpacity:.5,color:"#ffffff",weight:1.2,opacity:.9});
+    for (const p of pathsOf(code)){ p.classList.toggle("reghl", !!openRegion && c.region===openRegion); p.classList.toggle("regdim", !!openRegion && c.region!==openRegion); }
+  }
   // markers
   markLayer.clearLayers();
+  if (regionView) for (const [k,r] of Object.entries(MAP.regions)){ const m=r.members; const la=m.reduce((a,c)=>a+C[c].label[0],0)/m.length, lo=m.reduce((a,c)=>a+C[c].label[1],0)/m.length;
+    L.marker([la,lo],{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:`<div class="rvlabel">${esc(r.name)}<small>${m.length} countries · +${r.bonus}</small></div>`})}).addTo(markLayer); }
   for (const [k,hp] of Object.entries(holders)){ const m=MAP.regions[k].members; const la=m.reduce((a,c)=>a+C[c].label[0],0)/m.length, lo=m.reduce((a,c)=>a+C[c].label[1],0)/m.length;
     L.marker([la-0.6,lo],{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:`<div class="regbadge" style="--c:${hp.color}">👑 ${esc(MAP.regions[k].name)} +${MAP.regions[k].bonus}</div>`})}).addTo(markLayer); }
   for (const p of v.players){ if(!p.homeland) continue; const holds=v.owner[p.homeland]===p.id; const [la,lo]=C[p.homeland].label;
@@ -2231,9 +2251,11 @@ function renderSide(){
   const order=v.players.slice().sort((a,b)=>v.scores[b.id].pts-v.scores[a.id].pts).map(p=>p.id);
   $("#plist").innerHTML=order.map(id=>{ const p=P(id),s=v.scores[id],holds=p.homeland&&v.owner[p.homeland]===id;
     return `<div class="pl ${id===actId&&v.phase!=="end"?"active":""}" style="--c:${p.color}"><div class="av" style="background:${p.color};--c:${p.color}">${esc(p.name[0]||"?").toUpperCase()}</div><div><div><b>${esc(p.name)}</b> ${id===myId&&!isLocal?'<span class="tag">you</span>':''} ${p.connected?'':'<span class="tag">offline</span>'}</div><div class="small">${s.countries} 🚩 ${p.homeland?`· <span class="hearts">${holds?"♥".repeat(p.hearts):"homeland lost"}</span>`:""}${s.regions.length?` · +${s.regions.map(k=>MAP.regions[k].bonus).reduce((a,b)=>a+b,0)} bonus`:""}</div></div><div class="score">${s.pts}</div></div>`; }).join("");
-  $("#regs").innerHTML=Object.entries(MAP.regions).map(([k,r])=>{ const bars=v.players.map(p=>{ const n=r.members.filter(c=>v.owner[c]===p.id).length; return n?`<i style="width:${100*n/r.members.length}%;background:${p.color}"></i>`:""; }).join("");
+  $("#regs").innerHTML=`<div class="small" style="margin-bottom:6px">Tap a region to see its countries</div>`+Object.entries(MAP.regions).map(([k,r])=>{ const bars=v.players.map(p=>{ const n=r.members.filter(c=>v.owner[c]===p.id).length; return n?`<i style="width:${100*n/r.members.length}%;background:${p.color}"></i>`:""; }).join("");
     const holder=v.players.find(p=>v.scores[p.id].regions.includes(k));
-    return `<div class="reg"><span>${holder?"👑 ":""}${esc(r.name)} <span class="small">· ${r.members.length}</span></span><b>+${r.bonus}</b><div class="bar">${bars}</div></div>`; }).join("");
+    const members = openRegion===k ? `<div class="regmembers">${r.members.map(c=>{ const o=v.owner[c]; return `<span style="--oc:${o?P(o).color:"#5b6b88"}">${esc(C[c].name)}</span>`; }).join("")}</div>` : "";
+    return `<div class="reg ${openRegion===k?"open":""}" data-reg="${k}"><span>${holder?"👑 ":""}${esc(r.name)} <span class="small">· ${r.members.length}</span></span><b>+${r.bonus}</b><div class="bar">${bars}</div>${members}</div>`; }).join("");
+  document.querySelectorAll("[data-reg]").forEach(el=>el.onclick=()=>{ openRegion = openRegion===el.dataset.reg? null : el.dataset.reg; renderGame(); });
   $("#log").innerHTML=v.log.map(l=>`<div>${esc(l)}</div>`).join("");
   const la=$("#localAs");
   if (isLocal&&v.players.length){ la.classList.remove("hidden"); la.innerHTML=`<h3>Acting as (hot-seat)</h3><div class="row">${v.players.map(p=>`<button data-as="${p.id}" style="padding:6px 10px;border:2px solid ${actingAs()===p.id?p.color:'transparent'}">${esc(p.name)}</button>`).join("")}</div>`; la.querySelectorAll("[data-as]").forEach(b=>b.onclick=()=>{localView=b.dataset.as;renderGame();}); }

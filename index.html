@@ -1745,7 +1745,7 @@ if (typeof module!=="undefined") module.exports={...require("./questions2.js"), 
 <script>// v2 host-authoritative engine: blitz rounds decide turn order, golden blitz extra turn, player colours, 1 pt per territory.
 (function(root){
 const PALETTE = ["#ff4d4d","#3d8bff","#22c55e","#ffb020","#b45cff","#ff5fb0","#16d3c3","#f4f4f5"];
-const TIE_REL = 0.03, TIE_YEARS = 2, RESULT_MS = 4500, BLITZ_RESULT_MS = 4500, REVEAL_MS = 3500, COUNT_MS = 3200;
+const TIE_REL = 0.03, TIE_YEARS = 2, RESULT_MS = 4500, BLITZ_RESULT_MS = 4500, REVEAL_MS = 3500, COUNT_MS = 3000;
 
 function shuffle(a, rnd){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 
@@ -2274,11 +2274,11 @@ function renderPre(box){
       +(isHost&&!isLocal&&notReady.length&&iAmReady? `<button id="forceBtn">Start anyway</button>`:"")+`</div>`;
   } else if (v.phase==="countdown"){
     top=`<div class="qtop" style="--g1:#b45cff;--g2:#ff5fb0;text-align:center"><div class="tier">${v.settings.blitz?"⚡ Blitz incoming":"Round "+v.round}</div><div class="vs">Get your fingers ready…</div></div>`;
-    body=`<div class="big321" id="c321">${Math.max(1,Math.ceil(timeLeft()))}</div>`;
+    body=`<div class="big321" id="c321">${Math.min(3,Math.max(1,Math.ceil(timeLeft())))}</div>`;
   } else {
     const c=v.cur, duel=!!c.defender;
     top=`<div class="qtop" style="--g1:var(${duel?"--h1":"--e1"});--g2:var(${duel?"--x2":"--e2"});text-align:center"><div class="tier">${duel?(c.level?"⚔️ Attack on a fortified country 🛡"+c.level:"⚔️ Attack!"):"🚩 Expansion"}</div><div class="vs" style="font-size:22px">${pname(c.attacker)} ${duel?"vs "+pname(c.defender):""} → ${esc(C[c.target].name)}</div></div>`;
-    body=`<div class="big321" id="c321">${Math.max(1,Math.ceil(timeLeft()))}</div><div class="small" style="text-align:center">${duel?(c.answering.includes(my)?"You're in this duel — answer fast!":"Duel starting…"):(c.attacker===my?"Your question is coming…":"Neutral country — one question")}</div>`;
+    body=`<div class="big321" id="c321">${Math.min(3,Math.max(1,Math.ceil(timeLeft())))}</div><div class="small" style="text-align:center">${duel?(c.answering.includes(my)?"You're in this duel — answer fast!":"Duel starting…"):(c.attacker===my?"Your question is coming…":"Neutral country — one question")}</div>`;
   }
   box.innerHTML=top+`<div class="qbody">${body}</div>`;
   if (changed){ box.style.animation="none"; box.offsetHeight; box.style.animation=""; }
@@ -2314,7 +2314,7 @@ function renderEnd(box){
 let lastSec=-1;
 setInterval(()=>{ if(!V) return; const tl=timeLeft(), sec=Math.ceil(tl);
   const ht=$("#ht"); if(ht) ht.textContent=sec;
-  const c3=$("#c321"); if(c3){ const n=String(Math.max(1,sec)); if(c3.textContent!==n){ c3.textContent=n; c3.style.animation="none"; c3.offsetHeight; c3.style.animation=""; beep([n==="1"?880:660],.09,"triangle",.08); } }
+  const c3=$("#c321"); if(c3){ const n=String(Math.min(3,Math.max(1,sec))); if(c3.textContent!==n){ c3.textContent=n; c3.style.animation="none"; c3.offsetHeight; c3.style.animation=""; beep([n==="1"?880:660],.09,"triangle",.08); } }
   const rc=$("#ringc"); if(rc){ const L=2*Math.PI*22; rc.setAttribute("stroke-dashoffset",L*(1-Math.min(1,tl/+rc.dataset.total))); rc.setAttribute("stroke",tl<=3?"#ff4d4d":"#fff"); $("#ringn").textContent=sec; }
   if (sec!==lastSec){ lastSec=sec; if(sec<=3&&sec>0&&(rc||ht)){ const my=me(); const mine=(V.phase==="turn"&&V.cur.attacker===my)||(V.cur&&V.cur.answering&&V.cur.answering.includes(my)&&V.cur.answered&&!V.cur.answered.includes(my)); if(mine) SFX.tick(); } }
 },200);

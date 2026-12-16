@@ -798,11 +798,9 @@ label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px;font-wei
   <div class="card stack">
     <div><h1 class="logo">🌍 Geo <span>Conquest</span></h1><p class="sub">Friends edition · Europe & Caucasus · 2–4 players</p></div>
     <div><label>Your name</label><input id="nameIn" maxlength="16" placeholder="e.g. Elshan" style="width:100%"></div>
-    <div id="joinBox" class="hidden stack"><div class="small">Joining room <b id="joinCode"></b></div><button class="primary" id="joinBtn" style="width:100%">Join room</button></div>
-    <div id="createBox" class="stack">
-      <button class="primary" id="createBtn" style="width:100%">Create online room</button>
-      <button id="localBtn" style="width:100%">Play on one screen (test / hot-seat)</button>
-    </div>
+    <button class="primary" id="createBtn" style="width:100%">Create a room</button>
+    <div><label>Or join a friend's room</label><div class="row"><input id="codeIn" maxlength="5" placeholder="Room code" style="flex:1;text-transform:uppercase;letter-spacing:3px;font-family:Fredoka,Nunito,system-ui,sans-serif"><button id="joinBtn">Join</button></div></div>
+    <button id="localBtn" class="hidden" style="width:100%">Play on one screen (test)</button>
     <button id="rulesBtn1" style="width:100%;background:none;color:var(--muted)">How to play</button>
     <div class="err" id="homeErr"></div>
   </div>
@@ -824,7 +822,8 @@ label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px;font-wei
       <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:var(--text)"><input type="checkbox" id="setBlitz" checked style="width:18px;height:18px"> Blitz question at the start of each round (decides turn order)</label>
       <button class="primary" id="startBtn" style="width:100%">Start game</button>
     </div>
-    <div class="small" id="guestWait">The host will start the game.</div>
+    <button id="guestReady" class="primary hidden">I'm ready!</button>
+    <div class="small" id="guestWait">The host will start the game once everyone is ready.</div>
     <button id="rulesBtn2" style="background:none;color:var(--muted)">How to play</button>
     <div class="err" id="lobbyErr"></div>
   </div>
@@ -1871,6 +1870,7 @@ function endGame(g){
 
 function act(g,pid,a){
   const s=g.s;
+  if (a.type==="lobbyReady" && s.phase==="lobby"){ const p=P(g,pid); if(p) p.lobbyReady=!p.lobbyReady; return {ok:true}; }
   if (a.type==="color" && s.phase==="lobby"){
     if (!PALETTE.includes(a.color) || s.players.some(p=>p.color===a.color&&p.id!==pid)) return {ok:false, err:"Colour taken"};
     P(g,pid).color=a.color; return {ok:true};
@@ -1998,7 +1998,8 @@ const QB={QUESTIONS,CAPITALS,BLITZ_NAMES};
 
 const params=new URLSearchParams(location.search), joinRoom=params.get("room");
 $("#nameIn").value=store.get("gcq_name","");
-if (joinRoom){ $("#joinBox").classList.remove("hidden"); $("#createBox").classList.add("hidden"); $("#joinCode").textContent=joinRoom; }
+if (joinRoom) $("#codeIn").value=joinRoom.toUpperCase();
+if (params.get("local")==="1") $("#localBtn").classList.remove("hidden");
 function show(id){ ["home","lobby","game"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); if(id==="game"&&lmap) setTimeout(()=>lmap.invalidateSize(),50); }
 function needName(){ const n=$("#nameIn").value.trim(); if(!n){ $("#homeErr").textContent="Enter your name first"; return null;} store.set("gcq_name",n); return n; }
 
@@ -2044,7 +2045,8 @@ function createRoom(local){
 // ---------- client ----------
 function joinRoomFn(){
   const name=needName(); if(!name) return;
-  roomCode=joinRoom.toUpperCase(); $("#homeErr").textContent="Connecting…";
+  const code=$("#codeIn").value.trim().toUpperCase(); if(code.length<5){ $("#homeErr").textContent="Enter the 5-letter room code"; return; }
+  roomCode=code; $("#homeErr").textContent="Connecting…";
   peer=new Peer(); peer.on("open",connect);
   peer.on("error",e=>{ $("#homeErr").textContent= e.type==="peer-unavailable"?"Room not found — is the host's page still open?":"Connection error: "+e.type; });
   function connect(){
@@ -2086,8 +2088,13 @@ function renderLobby(){
   $("#localAdd").classList.toggle("hidden",!isLocal);
   $("#settingsBox").classList.toggle("hidden",!isHost);
   $("#guestWait").classList.toggle("hidden",isHost);
-  $("#lobbySub").textContent=`${V.players.length}/4 players`+(isHost&&!isLocal?" — send the link to your friends":"");
-  $("#lobbyPlayers").innerHTML=V.players.map((p,i)=>`<div class="pl"><div class="av" style="background:${p.color};--c:${p.color}">${esc(p.name[0]||"?").toUpperCase()}</div><b>${esc(p.name)}</b> ${i===0?'<span class="tag">host</span>':''} ${p.id===myId?'<span class="tag">you</span>':''}</div>`).join("");
+  $("#lobbySub").textContent=`${V.players.length}/4 players`+(isHost&&!isLocal?" — friends join with this code or the link":"");
+  $("#lobbyPlayers").innerHTML=V.players.map((p,i)=>`<div class="pl"><div class="av" style="background:${p.color};--c:${p.color}">${esc(p.name[0]||"?").toUpperCase()}</div><b>${esc(p.name)}</b> ${i===0?'<span class="tag">host</span>':''} ${p.id===myId?'<span class="tag">you</span>':''}<span style="margin-left:auto;font-weight:800">${i===0?"👑":(p.lobbyReady?"✅ Ready":"⏳ Not ready")}</span></div>`).join("");
+  const guests=V.players.slice(1), readyN=guests.filter(p=>p.lobbyReady).length, allReady=guests.length>0&&readyN===guests.length;
+  const meP=V.players.find(p=>p.id===myId);
+  $("#guestReady").classList.toggle("hidden", isHost);
+  if (!isHost && meP){ $("#guestReady").textContent = meP.lobbyReady? "✅ Ready — tap to undo" : "I'm ready!"; $("#guestReady").className = meP.lobbyReady? "" : "primary"; $("#guestReady").style.width="100%"; }
+  $("#startBtn").textContent = guests.length===0? "Waiting for friends to join…" : allReady? "Everyone's ready — Start game!" : `Start game (${readyN}/${guests.length} ready)`;
   const my=isLocal? (localView||myId) : myId, mine=P(my);
   $("#swatches").innerHTML=V.palette.map(c=>{ const owner=V.players.find(p=>p.color===c); return `<button class="sw ${owner&&owner.id===my?"me":""} ${owner&&owner.id!==my?"taken":""}" style="background:${c};--c:${c}" data-c="${c}" title="${owner?esc(owner.name):""}"></button>`; }).join("")
     + (isLocal? `<div class="small" style="width:100%">Choosing for: <select id="colorFor">${V.players.map(p=>`<option value="${p.id}" ${p.id===my?"selected":""}>${esc(p.name)}</option>`).join("")}</select></div>`:"");
@@ -2339,6 +2346,8 @@ function rules(){
 $("#createBtn").onclick=()=>createRoom(false);
 $("#localBtn").onclick=()=>createRoom(true);
 $("#joinBtn").onclick=joinRoomFn;
+$("#codeIn").onkeydown=e=>{ if(e.key==="Enter") joinRoomFn(); };
+$("#guestReady").onclick=()=>send({type:"lobbyReady"});
 $("#copyBtn").onclick=()=>navigator.clipboard.writeText($("#shareLink").textContent).then(()=>{ $("#copyBtn").textContent="Copied!"; setTimeout(()=>$("#copyBtn").textContent="Copy",1500); });
 $("#startBtn").onclick=()=>send({type:"start",settings:{rounds:+$("#setRounds").value,pickTime:+$("#setPick").value,mcTime:+$("#setMc").value,blitz:$("#setBlitz").checked}});
 $("#localAddBtn").onclick=()=>{ const n=$("#localName").value.trim(); if(!n) return; const r=Engine.addPlayer(game,"L"+Math.random().toString(36).slice(2,8),n); if(!r.ok) toast(r.err); $("#localName").value=""; hostBroadcast(); };

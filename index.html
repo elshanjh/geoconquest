@@ -843,6 +843,7 @@ button.opt:hover:not(:disabled){background:#2d4170}
         <div style="flex:1"><label>Answer timer</label><select id="setMc"><option value="10">10 s</option><option value="15" selected>15 s</option><option value="20">20 s</option></select></div>
       </div>
       <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:var(--text)"><input type="checkbox" id="setBlitz" checked style="width:18px;height:18px"> Blitz question at the start of each round (decides turn order)</label>
+      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:var(--text)"><input type="checkbox" id="setAnti" checked style="width:18px;height:18px"> No googling: leaving the game tab during a question = wrong answer</label>
       <button class="primary" id="startBtn" style="width:100%">Start game</button>
     </div>
     <button id="guestReady" class="primary hidden">I'm ready!</button>
@@ -2041,7 +2042,7 @@ function createGame(MAP, QB, opts={}){
   return { MAP, QUESTIONS:QB.QUESTIONS, CAPITALS:QB.CAPITALS, BLITZ_NAMES:QB.BLITZ_NAMES||{},
     rnd: opts.rnd||Math.random, used: opts.used||{}, blitzUsed:{}, secret:null,
     s:{ phase:"lobby", players:[], order:[], roundOrder:[], golden:null,
-        settings:{map:"europe", rounds:20, maxRounds:30, extendBy:5, pickTime:20, mcTime:15, estTime:20, draftTime:30, blitzTime:10, blitz:true},
+        settings:{map:"europe", rounds:20, maxRounds:30, extendBy:5, pickTime:20, mcTime:15, estTime:20, draftTime:30, blitzTime:10, blitz:true, antiCheat:true},
         owner:{}, level:{}, round:1, turnIdx:0, draftIdx:0, cur:null, result:null, blitz:null, log:[], deadline:0, winner:null } };
 }
 const P=(g,id)=>g.s.players.find(p=>p.id===id);
@@ -2215,7 +2216,11 @@ function act(g,pid,a){
   if (a.type==="answer" && ["question","duel1","duel2","blitz"].includes(s.phase)){
     const c=s.cur; if(!c.answering.includes(pid)||c.answers[pid]) return {ok:false};
     const ms=Math.max(200,Math.min(+a.ms||0,60000));
-    c.answers[pid] = s.phase==="duel2"? {value:Number(a.value),ms} : {choice:a.choice|0,ms};
+    if (a.forfeit){ // left the game tab/app during the question: counts as a wrong answer
+      if (!s.settings.antiCheat) return {ok:false};
+      c.answers[pid] = s.phase==="duel2"? {value:null,ms:60000,forfeit:true} : {choice:-1,ms:60000,forfeit:true};
+      log(g, `🚫 ${P(g,pid).name} left the game during a question — counted as wrong`);
+    } else c.answers[pid] = s.phase==="duel2"? {value:Number(a.value),ms} : {choice:a.choice|0,ms};
     if (c.answering.every(id=>c.answers[id])) (s.phase==="blitz"?resolveBlitz:resolve)(g);
     return {ok:true};
   }
@@ -2448,6 +2453,7 @@ function onState(v){
   if (wantMap!==mapKey){ mapKey=wantMap; MAP=MAPS[mapKey]; C=MAP.countries; if(lmap){ lmap.remove(); lmap=null; layers={}; } }
   show("game"); if(!lmap) buildMap();
   if (isLocal) autoSwitch();
+  if (document.hidden) setTimeout(leaveCheck,0);
   sounds(prev,v);
   renderGame();
 }
@@ -2663,7 +2669,7 @@ function renderModal(){
     body=`<div class="qtext">${esc(q.text)}</div>${optsReveal(q,r)}<div class="outcome" style="color:var(--gold)">Both correct! 🔥</div><div class="small" style="text-align:center">${pname(r.fast)} was faster (${(r.answers[r.fast].ms/1000).toFixed(1)}s). Estimation round next…</div>`;
   } else if (v.phase==="blitzResult"){
     const r=v.result;
-    body=`${media}<div class="qtext">${esc(q.text)}</div>${optsReveal(q,r)}<div class="outcome" style="font-size:22px">${r.golden?`⭐ ${pname(r.golden)} gets an extra turn!`:"Turn order"}</div><div class="chips" style="justify-content:center">${r.order.map((id,i)=>`<span class="chip" style="color:${P(id).color}">${i+1}. ${esc(P(id).name)}</span>`).join("")}</div>`;
+    body=`${media}<div class="qtext">${esc(q.text)}</div>${optsReveal(q,r)}${leftNote(r)}<div class="outcome" style="font-size:22px">${r.golden?`⭐ ${pname(r.golden)} gets an extra turn!`:"Turn order"}</div><div class="chips" style="justify-content:center">${r.order.map((id,i)=>`<span class="chip" style="color:${P(id).color}">${i+1}. ${esc(P(id).name)}</span>`).join("")}</div>`;
   } else if (v.phase==="result") body=renderResult(q,v.result,c);
   const changed=box.dataset.key!==key; box.dataset.key=key;
   box.innerHTML=head+`<div class="qbody">${body}</div>`;
@@ -2708,6 +2714,7 @@ function renderPre(box){
   const vn=$("#voteNo"); if(vn) vn.onclick=()=>send({type:"vote",yes:false});
   const va=$("#voteYesAll"); if(va) va.onclick=()=>V.players.forEach(p=>{ localView=p.id; send({type:"vote",yes:true}); });
 }
+function leftNote(r){ const ids=Object.entries(r.answers||{}).filter(([,a])=>a&&a.forfeit).map(([id])=>id); return ids.length? `<div class="small" style="text-align:center;margin-top:8px">🚫 ${ids.map(pname).join(", ")} left the game tab — counted as wrong</div>` : ""; }
 function optLabel(q,i,o){ return q.optionFlags? `<img class="optflag" src="https://flagcdn.com/w160/${q.optionFlags[i]}.png" alt="flag">` : esc(o); }
 function optsReveal(q,r){
   return `<div class="opts ${q.optionFlags?"flags":""}">${q.options.map((o,i)=>{ const who=Object.entries(r.answers).filter(([,a])=>a.choice===i).map(([id,a])=>`<span>${pname(id)} ${(a.ms/1000).toFixed(1)}s</span>`).join("");
@@ -2721,9 +2728,10 @@ function renderResult(q,r,c){
     h+=`${q.fun?'<div class="fun">🎲 Fun fact</div>':""}<div class="qtext">${esc(q.text)}</div><div class="answer">Answer: <b style="color:var(--gold);font-size:28px">${fmt(r.answer)}</b> ${esc(r.unit||"")}</div><div class="outcome" style="color:${col}">${txt}</div>`;
     for (const [id,e] of [[c.attacker,r.ea],[c.defender,r.ed]]){ const a=r.answers[id];
       const off= e===null? "" : r.errKind==="y"? `${Math.round(e)} yrs off` : r.errKind==="a"? `${fmt(e)} off` : `${(e*100).toFixed(1)}% off`;
-      h+=`<div class="res-row"><span>${pname(id)}${id===r.winner?" 🏆":""}</span><span>${a?fmt(a.value):"no answer"} <span class="small">${off}</span></span></div>`; }
+      h+=`<div class="res-row"><span>${pname(id)}${id===r.winner?" 🏆":""}</span><span>${a&&a.forfeit?"🚫 left tab":a?fmt(a.value):"no answer"} <span class="small">${off}</span></span></div>`; }
     if (r.reason==="tiezone") h+=`<div class="small" style="text-align:center;margin-top:8px">Near-tie → speed advantage to ${pname(r.fast)} ⚡</div>`;
   } else h+=`<div class="qtext">${esc(q.text)}</div>${optsReveal(q,r)}<div class="outcome" style="color:${col}">${txt}</div>`;
+  h+=leftNote(r);
   for (const e of (r.regionEvents||[])){ const p=P(e.pid), rg=MAP.regions[e.k]; h+=`<div class="res-row" style="border:2px solid ${p.color};justify-content:center"><span>${e.type==="gain"?`👑 ${pname(e.pid)} completed ${esc(rg.name)} — +${rg.bonus}`:`💔 ${pname(e.pid)} lost the ${esc(rg.name)} bonus`}</span></div>`; }
   return h;
 }
@@ -2742,6 +2750,25 @@ setInterval(()=>{ if(!V) return; const tl=timeLeft(), sec=Math.ceil(tl);
   const rc=$("#ringc"); if(rc){ const L=2*Math.PI*22; rc.setAttribute("stroke-dashoffset",L*(1-Math.min(1,tl/+rc.dataset.total))); rc.setAttribute("stroke",tl<=3?"#ff4d4d":"#fff"); $("#ringn").textContent=sec; }
   if (sec!==lastSec){ lastSec=sec; if(sec<=3&&sec>0&&(rc||ht)){ const my=me(); const mine=(V.phase==="turn"&&V.cur.attacker===my)||(V.cur&&V.cur.answering&&V.cur.answering.includes(my)&&V.cur.answered&&!V.cur.answered.includes(my)); if(mine) SFX.tick(); } }
 },200);
+
+// ---------- no-googling guard ----------
+// If you switch tab/app, minimise, or click into another window while you still owe an answer, your answer is forfeited.
+let blurTimer=null, forfeitedKey=null;
+function owedAnswerKey(){
+  if (!V || isLocal || !V.settings || !V.settings.antiCheat) return null;
+  if (!["question","duel1","duel2","blitz"].includes(V.phase)) return null;
+  const c=V.cur, my=me(); if (!c || !c.answering.includes(my) || (c.answered||[]).includes(my)) return null;
+  const key=c.q.id+":"+V.phase+":"+(c.shownAt||0)+":"+my; if (myAnswer[key]!==undefined) return null; return key;
+}
+function leaveCheck(){
+  const key=owedAnswerKey(); if (!key || forfeitedKey===key) return;
+  forfeitedKey=key; myAnswer[key]="left"; send({type:"answer",forfeit:true});
+  pendingLeaveToast=true;
+}
+let pendingLeaveToast=false;
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) leaveCheck(); else if(pendingLeaveToast){ pendingLeaveToast=false; toast("You left the game during a question — it counted as a wrong answer."); } });
+window.addEventListener("blur",()=>{ clearTimeout(blurTimer); blurTimer=setTimeout(leaveCheck,1500); });
+window.addEventListener("focus",()=>{ clearTimeout(blurTimer); if(pendingLeaveToast){ pendingLeaveToast=false; toast("You left the game during a question — it counted as a wrong answer."); } });
 
 // ---------- misc ----------
 function regionBanner(evs){
@@ -2762,6 +2789,7 @@ function rules(){
   <h4>⚡ Blitz</h4><p>Each round starts with a quick flag / shape / capital question for everyone. Fastest correct answer moves first, then the next fastest…</p>
   <h4>🚩 Your turn</h4><p>Pick a glowing country next to yours (dotted sea links count). Neutral country = one easy question about it.</p>
   <h4>⚔️ Duels</h4><ul><li><b>Round 1:</b> a harder question for both. Attacker right + defender wrong → captured. Attacker wrong or both wrong → defender holds.</li><li><b>Both right → Round 2:</b> type a number — closest wins. Near-tie (within 3%, 2 years for dates, exact for small counts) → whoever was <b>faster</b> in round 1 wins.</li></ul>
+  <h4>🚫 No googling</h4><p>If you switch tabs or apps, minimise the browser, or click into another window while you still owe an answer, it counts as wrong. Keep the game open until you've answered. (The host can turn this off in the lobby.)</p>
   <h4>🛡 Shields</h4><p>Each successful defence adds a shield; shielded countries get expert questions. Capturing resets them.</p></div><div style="text-align:center;padding:0 0 18px"><button class="primary" id="closeRules">Let's go!</button></div>`;
   m.classList.remove("hidden");
   $("#closeRules").onclick=()=>{ box.dataset.key=""; box.dataset.sig=""; if(wasHidden||!V||V.phase==="lobby") m.classList.add("hidden"); if(V&&V.phase!=="lobby") renderModal(); };
@@ -2774,7 +2802,7 @@ $("#codeIn").onkeydown=e=>{ if(e.key==="Enter") joinRoomFn(); };
 $("#guestReady").onclick=()=>send({type:"lobbyReady"});
 $("#copyBtn").onclick=()=>navigator.clipboard.writeText($("#shareLink").textContent).then(()=>{ $("#copyBtn").textContent="Copied!"; setTimeout(()=>$("#copyBtn").textContent="Copy",1500); });
 $("#setMap").onchange=()=>{ const eu=$("#setMap").value==="europe"; $("#setRounds").value=eu?"20":"36"; $("#setMax").value=eu?"30":"50"; };
-$("#startBtn").onclick=()=>send({type:"start",settings:{map:$("#setMap").value,rounds:+$("#setRounds").value,maxRounds:Math.max(+$("#setRounds").value,+$("#setMax").value),pickTime:+$("#setPick").value,mcTime:+$("#setMc").value,blitz:$("#setBlitz").checked}});
+$("#startBtn").onclick=()=>send({type:"start",settings:{map:$("#setMap").value,rounds:+$("#setRounds").value,maxRounds:Math.max(+$("#setRounds").value,+$("#setMax").value),pickTime:+$("#setPick").value,mcTime:+$("#setMc").value,blitz:$("#setBlitz").checked,antiCheat:$("#setAnti").checked}});
 $("#localAddBtn").onclick=()=>{ const n=$("#localName").value.trim(); if(!n) return; const r=Engine.addPlayer(game,"L"+Math.random().toString(36).slice(2,8),n); if(!r.ok) toast(r.err); $("#localName").value=""; hostBroadcast(); };
 window.addEventListener("beforeunload",e=>{ if(isHost&&V&&V.phase!=="lobby"&&V.phase!=="end"){ e.preventDefault(); e.returnValue=""; } });
 window.__gcq={get V(){return V},get game(){return game},send,onCountryClick};

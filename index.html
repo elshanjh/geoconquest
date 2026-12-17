@@ -859,7 +859,7 @@ button.opt:hover:not(:disabled){background:#2d4170}
   <div id="mapwrap">
     <div id="map"></div>
     <div id="hud"></div>
-    <div id="tools"><button id="muteBtn" title="Sound">🔊</button><button id="regViewBtn" title="Show regions">🗺 Regions</button><button id="rulesBtn3">Rules</button></div>
+    <div id="tools"><button id="muteBtn" title="Sound">🔊</button><button id="regViewBtn" title="Show regions">🗺 Regions</button><button id="rulesBtn3">Rules</button><button id="menuBtn" class="hidden">⚙ Game</button></div>
     <div id="selcard" class="hidden"></div>
   </div>
   <div id="side">
@@ -2281,6 +2281,7 @@ function endGame(g){
 
 function act(g,pid,a){
   const s=g.s;
+  if (a.type==="endNow" && !["lobby","end"].includes(s.phase)){ log(g,"🏁 The host ended the game"); endGame(g); return {ok:true}; }
   if (a.type==="vote" && s.phase==="vote"){ s.votes[pid]=!!a.yes; checkVote(g,false); return {ok:true}; }
   if (a.type==="lobbyReady" && s.phase==="lobby"){ const p=P(g,pid); if(p) p.lobbyReady=!p.lobbyReady; return {ok:true}; }
   if (a.type==="color" && s.phase==="lobby"){
@@ -2515,7 +2516,10 @@ function hostBroadcast(){ store.set("gcq_used2",game.used); const v=Engine.view(
 function hostAct(pid,a){
   let r;
   if (a.type==="start"){ if(pid===myId){ game.MAP=MAPS[(a.settings&&a.settings.map)||"europe"]; r=Engine.startGame(game,a.settings); } else r={ok:false}; }
-  else if (a.type==="newgame"){ if(pid!==myId) return; const old=game.s.players; game=newEngine(); old.forEach(p=>{ Engine.addPlayer(game,p.id,p.name); const np=game.s.players.find(x=>x.id===p.id); np.color=p.color; np.connected=p.connected; }); r={ok:true}; }
+  else if (a.type==="newgame"){ if(pid!==myId) return; const old=game.s.players; game=newEngine();
+    old.forEach(p=>{ if(!p.connected && !p.bot) return; Engine.addPlayer(game,p.id,p.name); const np=game.s.players.find(x=>x.id===p.id); np.color=p.color; np.connected=p.connected; if(p.bot){ np.bot=true; np.level=p.level; np.lobbyReady=true; } });
+    r={ok:true}; }
+  else if (a.type==="endNow"){ r = pid===myId ? Engine.act(game,pid,a) : {ok:false}; }
   else if (a.type==="forceReady" && pid!==myId && !isLocal) r={ok:false};
   else if (a.type==="addBot"){ r = pid===myId ? Engine.addBot(game,a.level) : {ok:false}; }
   else if (a.type==="removeBot"){ r = pid===myId ? Engine.removeBot(game,a.id) : {ok:false}; }
@@ -2736,7 +2740,24 @@ function onCountryClick(code){
 
 // ---------- side / hud ----------
 const timeLeft=()=>Math.max(0,(V.remaining-(Date.now()-recvAt))/1000);
-function renderGame(){ renderMap(); renderSide(); renderHud(); renderSelCard(); renderModal(); }
+function renderGame(){ $("#menuBtn").classList.toggle("hidden",!isHost); renderMap(); renderSide(); renderHud(); renderSelCard(); renderModal(); }
+function gameMenu(){
+  const m=$("#modal"), box=$("#qbox"), wasHidden=m.classList.contains("hidden");
+  box.dataset.key="rules"; box.dataset.sig="";
+  const ended=V.phase==="end";
+  box.innerHTML=`<div class="qtop" style="text-align:center;padding-right:20px"><div class="vs" style="font-size:22px">⚙ Game menu</div><div class="small">Only the host sees this. Everyone stays in the room.</div></div>
+  <div class="qbody stack">
+    ${ended?"":`<button class="primary" id="mEnd" style="width:100%">🏁 End game now — show final results</button>`}
+    <button id="mNew" style="width:100%">🔄 New game — back to the lobby (change map & settings)</button>
+    <button id="mCancel" style="width:100%;background:none;color:var(--muted)">Cancel</button>
+    <div class="small" id="mNote"></div></div>`;
+  m.classList.remove("hidden");
+  const close=()=>{ box.dataset.key=""; if(wasHidden) m.classList.add("hidden"); renderModal(); };
+  $("#mCancel").onclick=close;
+  const confirmThen=(btn,label,fn)=>{ if(btn.dataset.armed){ fn(); return; } btn.dataset.armed="1"; btn.textContent=label; };
+  if (!ended) $("#mEnd").onclick=e=>confirmThen(e.target,"Tap again to end the game for everyone",()=>{ box.dataset.key=""; send({type:"endNow"}); });
+  $("#mNew").onclick=e=>confirmThen(e.target,"Tap again — the current game will be lost",()=>{ box.dataset.key=""; send({type:"newgame"}); });
+}
 function renderHud(){
   const v=V,my=me(); let t="";
   if (v.phase==="draft") t= v.draftTurn===my? "👑 Choose your <b>homeland</b> — it has 3 lives" : `${pname(v.draftTurn)} is choosing a homeland…`;
@@ -2902,7 +2923,7 @@ function renderEnd(box){
   const w=V.winner; if(box.dataset.key==="end") return; box.dataset.key="end"; box.dataset.sig="";
   box.innerHTML=`<div class="qtop" style="--g1:#ffb01f;--g2:#ff5fb0;text-align:center"><div class="tier">Final results</div><div class="vs" style="font-size:26px">🏆 ${esc(P(w[0].id).name)} rules Europe!</div></div><div class="qbody">`
     + w.map((r,i)=>`<div class="res-row"><span>${["🥇","🥈","🥉","4."][i]} ${pname(r.id)}</span><span><b style="font-family:Roboto,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:20px">${r.pts}</b> <span class="small">${r.countries} 🚩${r.regions.length?" · "+r.regions.map(k=>MAP.regions[k].name).join(", "):""}</span></span></div>`).join("")
-    + `<div class="row" style="margin-top:16px;justify-content:center"><button id="viewMap">View map</button>${isHost?'<button class="primary" id="againBtn">New game (same room)</button>':'<span class="small">Waiting for host…</span>'}</div></div>`;
+    + `<div class="row" style="margin-top:16px;justify-content:center"><button id="viewMap">View map</button>${isHost?'<button class="primary" id="againBtn">🔄 New game (same room)</button>':'<span class="small">Waiting for the host to start a new game…</span>'}</div></div>`;
   $("#viewMap").onclick=()=>{ endDismissed=true; $("#modal").classList.add("hidden"); };
   if (isHost) $("#againBtn").onclick=()=>send({type:"newgame"});
 }
@@ -2961,6 +2982,7 @@ function rules(){
 ["#rulesBtn1","#rulesBtn2","#rulesBtn3"].forEach(s=>$(s).onclick=rules);
 $("#createBtn").onclick=()=>{ isSolo=false; createRoom(false); };
 $("#localBtn").onclick=()=>createRoom(true);
+$("#menuBtn").onclick=gameMenu;
 $("#soloBtn").onclick=()=>{ isSolo=true; createRoom(false); };
 $("#addBotBtn").onclick=()=>send({type:"addBot",level:$("#botLevel").value});
 $("#joinBtn").onclick=joinRoomFn;

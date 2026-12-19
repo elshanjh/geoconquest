@@ -845,6 +845,7 @@ button.opt:hover:not(:disabled){background:#2d4170}
         <div style="flex:1"><label>Pick timer</label><select id="setPick"><option value="15">15 s</option><option value="20" selected>20 s</option><option value="30">30 s</option></select></div>
         <div style="flex:1"><label>Answer timer</label><select id="setMc"><option value="10">10 s</option><option value="15" selected>15 s</option><option value="20">20 s</option></select></div>
       </div>
+      <div class="row" style="gap:10px"><div style="flex:1"><label>Homeland worth</label><select id="setHome"><option value="1">1 point (like any country)</option><option value="3">3 points</option><option value="5" selected>5 points</option></select></div></div>
       <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:var(--text)"><input type="checkbox" id="setBlitz" checked style="width:18px;height:18px"> Blitz question at the start of each round (decides turn order)</label>
       <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:var(--text)"><input type="checkbox" id="setAnti" checked style="width:18px;height:18px"> No googling: leaving the game tab during a question = wrong answer</label>
       <button class="primary" id="startBtn" style="width:100%">Start game</button>
@@ -2542,7 +2543,7 @@ function createGame(MAP, QB, opts={}){
   return { MAP, QUESTIONS:QB.QUESTIONS, CAPITALS:QB.CAPITALS, BLITZ_NAMES:QB.BLITZ_NAMES||{},
     rnd: opts.rnd||Math.random, used: opts.used||{}, blitzUsed:{}, secret:null,
     s:{ phase:"lobby", players:[], order:[], roundOrder:[], golden:null,
-        settings:{map:"europe", rounds:20, maxRounds:30, extendBy:5, pickTime:20, mcTime:15, estTime:20, draftTime:30, blitzTime:10, blitz:true, antiCheat:true},
+        settings:{map:"europe", rounds:20, maxRounds:30, extendBy:5, pickTime:20, mcTime:15, estTime:20, draftTime:30, blitzTime:10, blitz:true, antiCheat:true, homePts:5},
         owner:{}, level:{}, round:1, turnIdx:0, draftIdx:0, cur:null, result:null, blitz:null, log:[], deadline:0, winner:null } };
 }
 const P=(g,id)=>g.s.players.find(p=>p.id===id);
@@ -2585,8 +2586,10 @@ function validHomelands(g){
 }
 function score(g,pid){
   const M=g.MAP, mine=owned(g,pid); let pts=mine.length; const regions=[];
+  const hp=Math.max(1,g.s.settings.homePts||1), homes=g.s.players.map(p=>p.homeland).filter(h=>h&&mine.includes(h));
+  pts += homes.length*(hp-1); // every homeland you hold (yours or captured) is worth homePts
   for (const [k,r] of Object.entries(M.regions)) if (r.members.every(c=>g.s.owner[c]===pid)){ pts+=r.bonus; regions.push(k); }
-  return {pts, countries:mine.length, regions};
+  return {pts, countries:mine.length, regions, homes:homes.length};
 }
 
 function startGame(g,settings){
@@ -2813,7 +2816,8 @@ function capture(g,pid,code,def){
   if (dp && dp.homeland===code && dp.hearts>0){ dp.hearts--; if(dp.hearts>0){ log(g,`${A.name} hit ${dp.name}'s homeland ${M[code].name} — ${dp.hearts}♥ left`); return "hit"; } }
   s.owner[code]=pid; s.level[code]=0;
   if (A.homeland===code && A.hearts===0) A.hearts=1;
-  log(g, dp? `${A.name} conquered ${M[code].name} from ${dp.name}` : `${A.name} took ${M[code].name}`);
+  const hp=s.settings.homePts||1, isHome=s.players.some(p=>p.homeland===code), star=isHome&&hp>1?` ★ homeland worth ${hp} pts`:"";
+  log(g, (dp? `${A.name} conquered ${M[code].name} from ${dp.name}` : `${A.name} took ${M[code].name}`)+star);
   return dp && dp.homeland===code ? "homeland" : "captured";
 }
 function resolve(g){
@@ -2891,6 +2895,9 @@ function botTarget(g,pid){
       if (score(g,o).pts>myScore) v += 1;                             // pick on the leader
       if (Object.values(score(g,o).regions).length && reg.members.every(m=>s.owner[m]===o)) v+=2.5; // break their region
     }
+    const extra=(s.settings.homePts||1)-1;
+    if (me.homeland===c) v += 1.5 + 0.9*extra;                        // take my homeland back
+    else if (s.players.some(p=>p.homeland===c)) v += 0.9*extra;       // someone's homeland: big prize
     return v + g.rnd()*1.5; };
   return t.map(c=>[c,value(c)]).sort((a,b)=>b[1]-a[1])[0][0];
 }
@@ -3246,7 +3253,7 @@ function renderHud(){
 function renderSelCard(){
   const box=$("#selcard"); if(!selected){ box.classList.add("hidden"); return; }
   const c=C[selected], o=V.owner[selected], lvl=V.level[selected]||0, isDraft=V.phase==="draft";
-  const hp=o&&P(o).homeland===selected? ` · ★ homeland ${"♥".repeat(P(o).hearts)}`:"";
+  const hp=o&&P(o).homeland===selected? ` · ★ homeland ${"♥".repeat(P(o).hearts)}${(V.settings&&V.settings.homePts>1)?` · worth ${V.settings.homePts} pts`:""}`:"";
   box.innerHTML=`<div><div class="fred" style="font-size:19px;font-weight:700">${esc(c.name)}</div><div class="small">${esc(MAP.regions[c.region].name)} · ${o?pname(o):"neutral"}${lvl?` · 🛡${lvl} expert`:""}${hp}</div></div><button class="primary" id="goBtn">${isDraft?"👑 Make homeland":o?"⚔️ Attack":"🚩 Expand"}</button><button id="cancelSel">✕</button>`;
   box.classList.remove("hidden");
   $("#goBtn").onclick=()=>{ const code=selected; selected=null; send(isDraft?{type:"draft",code}:{type:"pick",code}); };
@@ -3385,7 +3392,7 @@ function optsReveal(q,r){
 }
 const OUT={captured:["🚩 Conquered!","#7dffb3"],homeland:["⭐ Homeland captured!","#7dffb3"],hit:["💥 Homeland hit! −1 ♥","var(--gold)"],defended:["🛡 Defended!","#8db8ff"],bothwrong:["😬 Both wrong — defender holds","var(--muted)"],failed:["❌ Missed!","#ff7a7a"]};
 function renderResult(q,r,c){
-  const [txt,col]=OUT[r.outcome]||["",""]; let h="";
+  let [txt,col]=OUT[r.outcome]||["",""]; if (r.outcome==="homeland" && V.settings&&V.settings.homePts>1) txt+=` +${V.settings.homePts} pts`; let h="";
   if (r.kind==="duel2"){
     const fmt=x=> r.errKind==="y"? String(x) : Number(x).toLocaleString("en-US");
     h+=`${q.fun?'<div class="fun">🎲 Fun fact</div>':""}<div class="qtext">${esc(q.text)}</div><div class="answer">Answer: <b style="color:var(--gold);font-size:28px">${fmt(r.answer)}</b> ${esc(r.unit||"")}</div><div class="outcome" style="color:${col}">${txt}</div>`;
@@ -3448,7 +3455,7 @@ function rules(){
   box.innerHTML=`<div class="qtop" style="--g1:#3d8bff;--g2:#b45cff"><div class="vs" style="font-size:24px">📜 How to play</div></div><div class="rules">
   <h4>🗺 Maps</h4><p>🌍 World (67 big territories, each a group of countries — questions are about one of its member countries; the 7 continents are the region bonuses), Africa (53 countries in 10 regions, including Madagascar, Mauritius, Seychelles and Cape Verde), Americas (45: the USA, Canada and Brazil split into regions, plus Mexico, Central America, the Caribbean and South America), Oceania (16: Australia by state, New Zealand by island, Pacific nations), Europe & Caucasus (50 territories), Asia (53: the Middle East, Central/South/East/Southeast Asia, Siberia, the Caucasus and Türkiye) or Eurasia (98 territories, adds the Middle East and Asia — Russia, China and India are split into regions).</p>
   <h4>🎯 Goal</h4><p>Most points after the last round wins. When the rounds run out, everyone votes: if all vote Continue, you play 5 more rounds (up to the host's maximum). Every territory = 1 point. Owning a whole region adds its bonus (sidebar). Russia is split into 6 regions — own them all for the Russia bonus.</p>
-  <h4>🏰 Homeland</h4><p>Pick a homeland at the start (homelands can't touch). It has 2 ♥: the first lost duel there costs a heart, the second takes it. You're never knocked out, and retaking it restores 1 ♥.</p>
+  <h4>🏰 Homeland</h4><p>Pick a homeland at the start (homelands can't touch). It has 2 ♥: the first lost duel there costs a heart, the second takes it. Homelands are worth extra points (5 by default, set in the lobby) to whoever holds them — so capturing a rival's homeland is a big swing. You're never knocked out, and retaking it restores 1 ♥.</p>
   <h4>⚡ Blitz</h4><p>Each round starts with a quick flag / shape / capital question for everyone. Fastest correct answer moves first, then the next fastest…</p>
   <h4>🚩 Your turn</h4><p>Pick a glowing country next to yours (dotted sea links count). Neutral country = one easy question about it.</p>
   <h4>⚔️ Duels</h4><ul><li><b>Round 1:</b> a harder question for both. Attacker right + defender wrong → captured. Attacker wrong or both wrong → defender holds.</li><li><b>Both right → Round 2:</b> type a number — closest wins. Near-tie (within 3%, 2 years for dates, exact for small counts) → whoever was <b>faster</b> in round 1 wins.</li></ul>
@@ -3472,7 +3479,7 @@ $("#setMap").onchange=()=>{ const m=$("#setMap").value; const [r,mx]= m==="euras
 function updEst(){ const e=$("#estTime"); if(!e||!V) return; const n=Math.max(2,(V.players||[]).length), r=+$("#setRounds").value;
   const min=Math.round(r*(n*0.38+($("#setBlitz").checked?0.25:0.05))); e.textContent=`· ≈${min} min with ${n}`; }
 ["#setRounds","#setMap","#setBlitz"].forEach(id=>$(id).addEventListener("change",updEst));
-$("#startBtn").onclick=()=>send({type:"start",settings:{map:$("#setMap").value,rounds:+$("#setRounds").value,maxRounds:Math.max(+$("#setRounds").value,+$("#setMax").value),pickTime:+$("#setPick").value,mcTime:+$("#setMc").value,blitz:$("#setBlitz").checked,antiCheat:$("#setAnti").checked}});
+$("#startBtn").onclick=()=>send({type:"start",settings:{map:$("#setMap").value,rounds:+$("#setRounds").value,maxRounds:Math.max(+$("#setRounds").value,+$("#setMax").value),pickTime:+$("#setPick").value,mcTime:+$("#setMc").value,blitz:$("#setBlitz").checked,antiCheat:$("#setAnti").checked,homePts:+$("#setHome").value}});
 $("#localAddBtn").onclick=()=>{ const n=$("#localName").value.trim(); if(!n) return; const r=Engine.addPlayer(game,"L"+Math.random().toString(36).slice(2,8),n); if(!r.ok) toast(r.err); $("#localName").value=""; hostBroadcast(); };
 window.addEventListener("beforeunload",e=>{ if(isHost&&V&&V.phase!=="lobby"&&V.phase!=="end"){ e.preventDefault(); e.returnValue=""; } });
 window.__gcq={get V(){return V},get game(){return game},send,onCountryClick};

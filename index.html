@@ -2558,7 +2558,7 @@ function addPlayer(g,id,name){
   if (s.phase!=="lobby") return {ok:false, err:"Game already started"};
   if (s.players.length>=MAX_PLAYERS) return {ok:false, err:"Room is full"};
   const used=s.players.map(p=>p.color);
-  s.players.push({id, name:(name||"Player").slice(0,16), color:PALETTE.find(c=>!used.includes(c)), homeland:null, hearts:3, connected:true});
+  s.players.push({id, name:(name||"Player").slice(0,16), color:PALETTE.find(c=>!used.includes(c)), homeland:null, hearts:2, connected:true});
   return {ok:true};
 }
 const BOT_NAMES=["Atlas","Magellan","Marco","Ibn Battuta","Columbus","Amundsen","Cook","Livingstone","Zheng He","Earhart","Shackleton","Humboldt"];
@@ -2788,7 +2788,7 @@ function act(g,pid,a){
   return {ok:false};
 }
 function assignHomeland(g,pid,code){
-  const s=g.s, p=P(g,pid); p.homeland=code; p.hearts=3; s.owner[code]=pid; s.level[code]=0;
+  const s=g.s, p=P(g,pid); p.homeland=code; p.hearts=2; s.owner[code]=pid; s.level[code]=0;
   log(g, `${p.name} chose ${g.MAP.countries[code].name} as homeland`);
   s.draftIdx++;
   if (s.draftIdx>=s.order.length){ s.round=1; s.roundOrder=[]; roundReady(g); } else setDeadline(g,s.settings.draftTime);
@@ -3234,7 +3234,7 @@ function gameMenu(){
 }
 function renderHud(){
   const v=V,my=me(); let t="";
-  if (v.phase==="draft") t= v.draftTurn===my? "👑 Choose your <b>homeland</b> — it has 3 lives" : `${pname(v.draftTurn)} is choosing a homeland…`;
+  if (v.phase==="draft") t= v.draftTurn===my? "👑 Choose your <b>homeland</b> — it has 2 lives" : `${pname(v.draftTurn)} is choosing a homeland…`;
   else if (v.phase==="turn") t= v.cur.attacker===my? (v.cur.extra?"⭐ Golden extra turn! Pick a glowing country":"⚔️ Your turn — pick a glowing country") : `${pname(v.cur.attacker)} is choosing a target…`;
   else if (v.phase==="ready"||v.phase==="countdown") t=`Round ${v.round} — get ready`;
   else if (v.phase==="vote") t="🗳 Continue or finish?";
@@ -3448,7 +3448,7 @@ function rules(){
   box.innerHTML=`<div class="qtop" style="--g1:#3d8bff;--g2:#b45cff"><div class="vs" style="font-size:24px">📜 How to play</div></div><div class="rules">
   <h4>🗺 Maps</h4><p>🌍 World (67 big territories, each a group of countries — questions are about one of its member countries; the 7 continents are the region bonuses), Africa (53 countries in 10 regions, including Madagascar, Mauritius, Seychelles and Cape Verde), Americas (45: the USA, Canada and Brazil split into regions, plus Mexico, Central America, the Caribbean and South America), Oceania (16: Australia by state, New Zealand by island, Pacific nations), Europe & Caucasus (50 territories), Asia (53: the Middle East, Central/South/East/Southeast Asia, Siberia, the Caucasus and Türkiye) or Eurasia (98 territories, adds the Middle East and Asia — Russia, China and India are split into regions).</p>
   <h4>🎯 Goal</h4><p>Most points after the last round wins. When the rounds run out, everyone votes: if all vote Continue, you play 5 more rounds (up to the host's maximum). Every territory = 1 point. Owning a whole region adds its bonus (sidebar). Russia is split into 6 regions — own them all for the Russia bonus.</p>
-  <h4>🏰 Homeland</h4><p>Pick a homeland at the start (homelands can't touch). It has 3 ♥: each lost duel there costs a heart; it only falls at 0. You're never knocked out, and retaking it restores 1 ♥.</p>
+  <h4>🏰 Homeland</h4><p>Pick a homeland at the start (homelands can't touch). It has 2 ♥: the first lost duel there costs a heart, the second takes it. You're never knocked out, and retaking it restores 1 ♥.</p>
   <h4>⚡ Blitz</h4><p>Each round starts with a quick flag / shape / capital question for everyone. Fastest correct answer moves first, then the next fastest…</p>
   <h4>🚩 Your turn</h4><p>Pick a glowing country next to yours (dotted sea links count). Neutral country = one easy question about it.</p>
   <h4>⚔️ Duels</h4><ul><li><b>Round 1:</b> a harder question for both. Attacker right + defender wrong → captured. Attacker wrong or both wrong → defender holds.</li><li><b>Both right → Round 2:</b> type a number — closest wins. Near-tie (within 3%, 2 years for dates, exact for small counts) → whoever was <b>faster</b> in round 1 wins.</li></ul>

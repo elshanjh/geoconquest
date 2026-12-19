@@ -667,6 +667,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		print-color-adjust: exact;
 		}
 	}
+.readyrow.justReady{animation:justReady .9s ease}@keyframes justReady{0%{background:rgba(34,197,94,.35);transform:scale(1.02)}100%{background:var(--glass2);transform:none}}
 </style>
 <style>
 :root{--bg:#070d1a;--glass:rgba(14,22,42,.82);--glass2:rgba(28,40,70,.75);--line:rgba(255,255,255,.12);--text:#f3f6ff;--muted:#9fb0d0;--gold:#ffc83d;--good:#22c55e;--bad:#ff4d4d;
@@ -3319,18 +3320,21 @@ function renderModal(){
 function renderPre(box){
   const v=V, my=me(), key=v.phase+":"+v.round+":"+v.turnIdx+(v.phase==="ready"?":"+Object.keys(v.ready||{}).length:"")+(v.phase==="vote"?":"+JSON.stringify(v.votes||{}):"");
   if (box.dataset.key===key) return; // nothing changed (keep-alive resend) — don't redraw under the player's finger // countdown number is updated by the timer
-  const changed=box.dataset.key!==key; box.dataset.key=key; box.dataset.sig="";
+  const animKey=v.phase+":"+v.round+":"+v.turnIdx; // pop-in only when a new screen opens, not when someone presses Ready/votes
+  const changed=box.dataset.anim!==animKey; box.dataset.anim=animKey; box.dataset.key=key; box.dataset.sig="";
+  const prevReady=changed?[]:JSON.parse(box.dataset.prevReady||"[]"); const nowReady=Object.keys(v.phase==="vote"?(v.votes||{}):(v.ready||{}));
+  box.dataset.prevReady=JSON.stringify(nowReady); const fresh=id=>!changed&&nowReady.includes(id)&&!prevReady.includes(id)?" justReady":"";
   let top, body;
   if (v.phase==="vote"){
     const votes=v.votes||{}, mine=votes[my], nextTo=Math.min(v.settings.rounds+v.settings.extendBy, v.settings.maxRounds);
     const rank=v.players.slice().sort((a,b)=>v.scores[b.id].pts-v.scores[a.id].pts);
     top=`<div class="qtop" style="text-align:center;padding-right:20px"><div class="vs" style="font-size:22px">Round ${v.settings.rounds} done — keep playing?</div><div class="small">Everyone must vote Continue to play until round ${nextTo}. Otherwise the game ends now.</div></div>`;
-    body=rank.map((p,i)=>`<div class="readyrow"><span>${i+1}. ${pname(p.id)} <span class="small">${v.scores[p.id].pts} pts</span></span><span>${votes[p.id]===true?"▶️ Continue":votes[p.id]===false?"🏁 Finish":"⏳"}</span></div>`).join("")
+    body=rank.map((p,i)=>`<div class="readyrow${fresh(p.id)}"><span>${i+1}. ${pname(p.id)} <span class="small">${v.scores[p.id].pts} pts</span></span><span>${votes[p.id]===true?"▶️ Continue":votes[p.id]===false?"🏁 Finish":"⏳"}</span></div>`).join("")
       +`<div class="row" style="justify-content:center;margin-top:16px">`+(isLocal? `<button class="primary" id="voteYesAll">Everyone: continue</button><button id="voteNo">Finish</button>` : mine===undefined? `<button class="primary" id="voteYes">▶️ Continue (+${nextTo-v.settings.rounds} rounds)</button><button id="voteNo">🏁 Finish</button>` : `<span class="small">You voted ${mine?"Continue":"Finish"} — waiting for others…</span>`)+`</div>`;
   } else if (v.phase==="ready"){
     const iAmReady=!!(v.ready||{})[my]; const notReady=v.players.filter(p=>p.connected&&!(v.ready||{})[p.id]);
     top=`<div class="qtop" style="--g1:#3d8bff;--g2:#b45cff;text-align:center"><div class="tier">${v.settings.blitz?"Blitz decides who moves first":"Get ready"}</div><div class="vs" style="font-size:30px">Round ${v.round} / ${v.settings.rounds}</div></div>`;
-    body=v.players.map(p=>`<div class="readyrow"><span>${pname(p.id)}${p.connected?"":" <span class='tag'>offline</span>"}</span><span>${(v.ready||{})[p.id]?"✅ Ready":"⏳ Waiting"}</span></div>`).join("")
+    body=v.players.map(p=>`<div class="readyrow${fresh(p.id)}"><span>${pname(p.id)}${p.connected?"":" <span class='tag'>offline</span>"}</span><span>${(v.ready||{})[p.id]?"✅ Ready":"⏳ Waiting"}</span></div>`).join("")
       +`<div class="row" style="justify-content:center;margin-top:16px">`
       +(isLocal? `<button class="primary" id="readyAll">Everyone ready — go!</button>` : (iAmReady? `<span class="small">Waiting for ${notReady.map(p=>esc(p.name)).join(", ")}…</span>` : `<button class="primary" id="readyBtn">I'm ready!</button>`))
       +(isHost&&!isLocal&&notReady.length&&iAmReady? `<button id="forceBtn">Start anyway</button>`:"")+`</div>`;
@@ -3342,7 +3346,9 @@ function renderPre(box){
     top=`<div class="qtop" style="--g1:var(${duel?"--h1":"--e1"});--g2:var(${duel?"--x2":"--e2"});text-align:center"><div class="tier">${duel?(c.level?"⚔️ Attack on a fortified country 🛡"+c.level:"⚔️ Attack!"):"🚩 Expansion"}</div><div class="vs" style="font-size:22px">${pname(c.attacker)} ${duel?"vs "+pname(c.defender):""} → ${esc(C[c.target].name)}</div></div>`;
     body=`<div class="big321" id="c321">${Math.min(3,Math.max(1,Math.ceil(timeLeft())))}</div><div class="small" style="text-align:center">${duel?(c.answering.includes(my)?"You're in this duel — answer fast!":"Duel starting…"):(c.attacker===my?"Your question is coming…":"Neutral country — one question")}</div>`;
   }
-  box.innerHTML=top+`<div class="qbody">${body}</div>`;
+  const qb=box.querySelector(".qbody");
+  if (!changed && qb && (v.phase==="ready"||v.phase==="vote")) qb.innerHTML=body; // update rows in place: no flash
+  else box.innerHTML=top+`<div class="qbody">${body}</div>`;
   if (changed){ box.style.animation="none"; box.offsetHeight; box.style.animation=""; }
   const rb=$("#readyBtn"); if(rb) rb.onclick=()=>send({type:"ready"});
   const ra=$("#readyAll"); if(ra) ra.onclick=()=>send({type:"forceReady"});

@@ -2713,7 +2713,7 @@ function autoQuestion(g, code, force){
 }
 function pickQuestion(g, code, tier, popt={}){
   const autoP = 0.4;
-  if (tier==="e" && !popt.noAuto && g.rnd()<autoP) return autoQuestion(g,code);
+  if (tier==="e" && (popt.forceAuto || (!popt.noAuto && g.rnd()<autoP))) return autoQuestion(g,code);
   const tc=g.MAP.countries[code];
   if (tc && tc.qsrc){ // World mode: ask about one of the member countries, favouring ones with unused questions
     const cands=tc.qsrc.filter(s=>g.QUESTIONS[s]&&g.QUESTIONS[s][tier]&&g.QUESTIONS[s][tier].length);
@@ -2844,10 +2844,17 @@ function startAttack(g,pid,code){
   s.cur={attacker:pid, target:code, from, defender:def, answers:{}, answering:def?[pid,def]:[pid], extra:s.cur&&s.cur.extra};
   // Asian territories are less familiar to most players: mix in easier questions there
   const asia=!!g.MAP.countries[code].asia;
-  let tier = def ? (lvl>=1 ? "x" : "h") : "e";
-  if (!def && g.rnd()<0.2) tier="h";   // neutral: mostly easy, but 1 in 5 is a proper question — nothing is free
-  if (def && asia && g.rnd()<0.5) tier = lvl>=1 ? "h" : "e";
-  const q = pickQuestion(g,code,tier,{noAuto:!!def});
+  let tier, popt={noAuto:!!def};
+  if (asia){ // less familiar (Asia, Africa): neutral mostly easy; duels mix in easier ones
+    tier = def ? (lvl>=1 ? "x" : "h") : "e";
+    if (!def && g.rnd()<0.2) tier="h";
+    if (def && g.rnd()<0.5) tier = lvl>=1 ? "h" : "e";
+  } else {   // familiar (Europe, Americas, Oceania): neutral = proper pub-quiz questions, duels a step harder
+    const r=g.rnd();
+    if (!def){ if (r<0.25){ tier="e"; popt.forceAuto=true; } else if (r<0.40){ tier="e"; popt.noAuto=true; } else tier="h"; }
+    else tier = lvl>=1 ? "x" : (r<0.5 ? "h" : "x");
+  }
+  const q = pickQuestion(g,code,tier,popt);
   s.cur.level=lvl; g.secret=q.secret;
   if (!def){ s.cur.q=q.pub; s.phase="question"; s.cur.shownAt=Date.now(); setDeadline(g,s.settings.mcTime); } // neutral: straight to the question
   else { g.pendingQ=q.pub; s.cur.next="duel1"; s.phase="intro"; s.deadline=Date.now()+COUNT_MS; } // duel: 3-2-1 first

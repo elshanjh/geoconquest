@@ -3135,7 +3135,7 @@ function sounds(prev,v){
   if (v.phase==="blitz") SFX.blitz();
   if ((v.phase==="duel1"||v.phase==="question") ) SFX.attack();
   if (v.phase==="result" && v.result.regionEvents && v.result.regionEvents.length) setTimeout(()=>regionBanner(v.result.regionEvents),900);
-  if (v.phase==="result"){ const o=v.result.outcome; if(["captured","homeland","hit"].includes(o)){ SFX.good(); if(v.cur.attacker===my||isLocal) confetti(P(v.cur.attacker).color);} else SFX.bad(); }
+  if (v.phase==="result"){ const o=v.result.outcome; if(["captured","homeland","hit"].includes(o)){ SFX.good(); } else SFX.bad(); }
 }
 
 function renderLobby(){
@@ -3507,7 +3507,7 @@ function regionBanner(evs){
   evs.forEach((e,i)=>setTimeout(()=>{ const p=P(e.pid), r=MAP.regions[e.k], d=document.createElement("div"); d.className="regbanner"; d.style.setProperty("--c",p.color);
     d.innerHTML = e.type==="gain"? `<div class="t1">Region conquered</div><div class="t2" style="color:${p.color}">👑 ${esc(p.name)} holds ${esc(r.name)}</div><div class="t3">+${r.bonus} bonus points while they hold it</div>`
       : `<div class="t1">Region broken</div><div class="t2">💔 ${esc(p.name)} lost ${esc(r.name)}</div><div class="t3">−${r.bonus} bonus${e.by?` · broken by ${esc(P(e.by).name)}`:""}</div>`;
-    document.body.appendChild(d); if(e.type==="gain"){ beep([523,659,784,1047,1319],.12,"triangle"); confetti(p.color); } else beep([392,330,262],.16,"sawtooth",.06); setTimeout(()=>d.remove(),3300); }, i*3300));
+    document.body.appendChild(d); if(e.type==="gain"){ beep([523,659,784,1047,1319],.12,"triangle"); } else beep([392,330,262],.16,"sawtooth",.06); setTimeout(()=>d.remove(),3300); }, i*3300));
 }
 function confetti(col){ const cols=[col,"#ffc83d","#ffffff","#ff5fb0","#3d8bff"]; for(let i=0;i<60;i++){ const d=document.createElement("div"); d.className="confetti"; d.style.left=(50+(Math.random()-.5)*20)+"vw"; d.style.top="40vh"; d.style.background=cols[i%cols.length]; d.style.setProperty("--dx",(Math.random()-.5)*700+"px"); d.style.setProperty("--dy",(Math.random()*500-150)+"px"); d.style.setProperty("--r",Math.random()*720+"deg"); const r=$("#map").getBoundingClientRect(); Object.assign(d.style,{left:r.left+"px",top:r.top+"px",width:r.width+"px",height:Math.min(r.height,innerHeight-r.top)+"px"});
   document.body.appendChild(d); setTimeout(()=>d.remove(),1700); } }

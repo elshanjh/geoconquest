@@ -745,7 +745,8 @@ label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px;font-wei
 
 /* modal */
 #modal{position:fixed;inset:0;background:rgba(3,7,16,.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:2000;padding:14px}
-#qbox{width:100%;max-width:600px;border-radius:24px;overflow:hidden;background:#101a33;box-shadow:0 30px 90px #000b,0 0 0 1px var(--line);animation:pop .28s cubic-bezier(.2,1.4,.4,1)}
+#rulesOverlay{position:fixed;inset:0;background:rgba(3,7,16,.6);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:3500;padding:14px}
+#rulesOverlay .rbox,#qbox{width:100%;max-width:600px;border-radius:24px;overflow:hidden;background:#101a33;box-shadow:0 30px 90px #000b,0 0 0 1px var(--line);animation:pop .28s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
 .qtop{padding:16px 84px 12px 20px;background:#16213d;border-bottom:1px solid var(--line);position:relative;min-height:64px}
 .qtop .tier{font-family:Roboto,system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:1px;opacity:.95}
@@ -3242,21 +3243,19 @@ function onCountryClick(code){
 const timeLeft=()=>Math.max(0,(V.remaining-(Date.now()-recvAt))/1000);
 function renderGame(){ $("#menuBtn").classList.toggle("hidden",!isHost); renderMap(); renderSide(); renderHud(); renderSelCard(); renderModal(); }
 function gameMenu(){
-  const m=$("#modal"), box=$("#qbox"), wasHidden=m.classList.contains("hidden"); m.classList.remove("spect","mini");
-  box.dataset.key="rules"; box.dataset.sig="";
-  const ended=V.phase==="end";
-  box.innerHTML=`<div class="qtop" style="text-align:center;padding-right:20px"><div class="vs" style="font-size:22px">⚙ Game menu</div><div class="small">Only the host sees this. Everyone stays in the room.</div></div>
+  let o=$("#rulesOverlay"); if (o) o.remove();
+  o=document.createElement("div"); o.id="rulesOverlay"; const ended=V.phase==="end";
+  o.innerHTML=`<div class="rbox"><div class="qtop" style="text-align:center;padding-right:20px"><div class="vs" style="font-size:22px">⚙ Game menu</div><div class="small">Only the host sees this. Everyone stays in the room.</div></div>
   <div class="qbody stack">
     ${ended?"":`<button class="primary" id="mEnd" style="width:100%">🏁 End game now — show final results</button>`}
     <button id="mNew" style="width:100%">🔄 New game — back to the lobby (change map & settings)</button>
     <button id="mCancel" style="width:100%;background:none;color:var(--muted)">Cancel</button>
-    <div class="small" id="mNote"></div></div>`;
-  m.classList.remove("hidden");
-  const close=()=>{ box.dataset.key=""; if(wasHidden) m.classList.add("hidden"); renderModal(); };
-  $("#mCancel").onclick=close;
-  const confirmThen=(btn,label,fn)=>{ if(btn.dataset.armed){ fn(); return; } btn.dataset.armed="1"; btn.textContent=label; };
-  if (!ended) $("#mEnd").onclick=e=>confirmThen(e.target,"Tap again to end the game for everyone",()=>{ box.dataset.key=""; send({type:"endNow"}); });
-  $("#mNew").onclick=e=>confirmThen(e.target,"Tap again — the current game will be lost",()=>{ box.dataset.key=""; send({type:"newgame"}); });
+    <div class="small" id="mNote"></div></div></div>`;
+  document.body.appendChild(o);
+  const close=()=>o.remove(); $("#mCancel").onclick=close; o.addEventListener("click",e=>{ if(e.target===o) close(); });
+  const confirmThen=(btn,label,fn)=>{ if(btn.dataset.armed){ fn(); close(); return; } btn.dataset.armed="1"; btn.textContent=label; };
+  if (!ended) $("#mEnd").onclick=e=>confirmThen(e.target,"Tap again to end the game for everyone",()=>send({type:"endNow"}));
+  $("#mNew").onclick=e=>confirmThen(e.target,"Tap again — the current game will be lost",()=>send({type:"newgame"}));
 }
 let nextPinged=null;
 function renderHud(){
@@ -3334,7 +3333,6 @@ document.addEventListener("click",e=>{ const t=e.target.closest("#modal.spect .q
 function renderModal(){
   const v=V,m=$("#modal"),box=$("#qbox"),my=me(),c=v.cur;
   if (!["question","duel1","duel2","duel1reveal","result","end","blitz","blitzResult","ready","countdown","intro","vote"].includes(v.phase)){ m.classList.add("hidden"); box.dataset.key=""; return; }
-  if (box.dataset.key==="rules") return; // player is reading the rules
   if (v.phase==="end" && endDismissed) return;
   m.classList.remove("hidden");
   const spect=isSpectator(v,my); m.classList.toggle("spect",spect); m.classList.toggle("mini",spect&&specMini);
@@ -3485,21 +3483,22 @@ function regionBanner(evs){
 }
 function confetti(col){ const cols=[col,"#ffc83d","#ffffff","#ff5fb0","#3d8bff"]; for(let i=0;i<60;i++){ const d=document.createElement("div"); d.className="confetti"; d.style.left=(50+(Math.random()-.5)*20)+"vw"; d.style.top="40vh"; d.style.background=cols[i%cols.length]; d.style.setProperty("--dx",(Math.random()-.5)*700+"px"); d.style.setProperty("--dy",(Math.random()*500-150)+"px"); d.style.setProperty("--r",Math.random()*720+"deg"); document.body.appendChild(d); setTimeout(()=>d.remove(),1700); } }
 function toast(msg){ const t=document.createElement("div"); t.textContent=msg; t.style.cssText="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#ff4d4d;color:#fff;padding:11px 18px;border-radius:12px;z-index:4000;font-weight:700"; document.body.appendChild(t); setTimeout(()=>t.remove(),3000); }
+// How to play: its own window, so game updates never close it. Only the button closes it.
 function rules(){
-  const m=$("#modal"),box=$("#qbox"),wasHidden=m.classList.contains("hidden"); m.classList.remove("spect","mini");
-  box.dataset.key="rules"; box.dataset.sig="";
-  box.innerHTML=`<div class="qtop" style="--g1:#3d8bff;--g2:#b45cff"><div class="vs" style="font-size:24px">📜 How to play</div></div><div class="rules">
-  <h4>🗺 Maps</h4><p>🌍 World (67 big territories, each a group of countries — questions are about one of its member countries; the 7 continents are the region bonuses), Africa (53 countries in 10 regions, including Madagascar, Mauritius, Seychelles and Cape Verde), Americas (45: the USA, Canada and Brazil split into regions, plus Mexico, Central America, the Caribbean and South America), Oceania (16: Australia by state, New Zealand by island, Pacific nations), Europe & Caucasus (50 territories), Asia (53: the Middle East, Central/South/East/Southeast Asia, Siberia, the Caucasus and Türkiye) or Eurasia (98 territories, adds the Middle East and Asia — Russia, China and India are split into regions).</p>
-  <h4>🎯 Goal</h4><p>Most points after the last round wins. When the rounds run out, everyone votes: if all vote Continue, you play 5 more rounds (up to the host's maximum). Every territory = 1 point. Owning a whole region adds its bonus (sidebar). Russia is split into 6 regions — own them all for the Russia bonus.</p>
-  <h4>🏰 Homeland</h4><p>Pick a homeland at the start (homelands can't touch). It has 2 ♥: the first lost duel there costs a heart, the second takes it. Homelands are worth extra points (5 by default, set in the lobby) to whoever holds them — so capturing a rival's homeland is a big swing. You're never knocked out, and retaking it restores 1 ♥.</p>
-  <h4>⚡ Blitz</h4><p>Each round starts with a quick flag / shape / capital question for everyone. Fastest correct answer moves first, then the next fastest…</p>
-  <h4>🚩 Your turn</h4><p>Pick a glowing country next to yours (dotted sea links count). Neutral country = one easy question about it.</p>
-  <h4>⚔️ Duels</h4><ul><li><b>Round 1:</b> a harder question for both. Attacker right + defender wrong → captured. Attacker wrong or both wrong → defender holds.</li><li><b>Both right → Round 2:</b> type a number — closest wins. Near-tie (within 3%, 2 years for dates, exact for small counts) → whoever was <b>faster</b> in round 1 wins.</li></ul>
-  <h4>🤖 Bots</h4><p>Play solo against bots, or add bots to fill empty seats in a room. Easy bots miss a lot, normal bots are decent, hard bots rarely miss — and they go after the leader and try to break your regions.</p>
-  <h4>🚫 No googling</h4><p>If you switch tabs or apps, minimise the browser, or click into another window while you still owe an answer, it counts as wrong. Keep the game open until you've answered. (The host can turn this off in the lobby.)</p>
-  <h4>🛡 Shields</h4><p>Each successful defence adds a shield; shielded countries get expert questions. Capturing resets them.</p></div><div style="text-align:center;padding:0 0 18px"><button class="primary" id="closeRules">Let's go!</button></div>`;
-  m.classList.remove("hidden");
-  $("#closeRules").onclick=()=>{ box.dataset.key=""; box.dataset.sig=""; if(wasHidden||!V||V.phase==="lobby") m.classList.add("hidden"); if(V&&V.phase!=="lobby") renderModal(); };
+  let o=$("#rulesOverlay"); if (o) o.remove();
+  o=document.createElement("div"); o.id="rulesOverlay";
+  const hp=(V&&V.settings&&V.settings.homePts)||5;
+  o.innerHTML=`<div class="rbox"><div class="qtop"><div class="vs" style="font-size:22px">📜 How to play</div></div><div class="rules">
+  <h4>🎯 Goal</h4><p>Most points when the rounds run out wins. Each territory = 1 point, a whole region adds its bonus, and homelands are worth ${hp}.</p>
+  <h4>🏰 Homeland</h4><p>Pick one at the start. It has 2 ♥: lose a duel there and you lose a heart, lose a second and it's taken. You're never knocked out, and you can win it back.</p>
+  <h4>⚡ Blitz</h4><p>Each round opens with one quick question for everyone. Fastest correct answer plays first.</p>
+  <h4>🚩 Your turn</h4><p>Pick a glowing territory next to yours (dotted lines are sea links). Neutral = one easy question.</p>
+  <h4>⚔️ Duels</h4><p>Attacking a player: both answer a harder question. You capture it only if you're right and they're wrong. If both are right, you each type a number — closest wins; if it's nearly a tie, whoever answered faster before wins.</p>
+  <h4>🛡 Shields</h4><p>Every successful defence makes that territory's questions harder.</p>
+  <h4>🚫 No googling</h4><p>Leaving the tab while you owe an answer counts as wrong.</p></div>
+  <div style="text-align:center;padding:0 0 18px"><button class="primary" id="closeRules">Got it</button></div></div>`;
+  document.body.appendChild(o);
+  const close=()=>o.remove(); $("#closeRules").onclick=close; o.addEventListener("click",e=>{ if(e.target===o) close(); });
 }
 ["#rulesBtn1","#rulesBtn2","#rulesBtn3"].forEach(s=>$(s).onclick=rules);
 $("#createBtn").onclick=()=>{ isSolo=false; createRoom(false); };

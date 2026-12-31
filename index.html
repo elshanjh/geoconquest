@@ -682,6 +682,39 @@ details.fold[open]>summary{margin-bottom:10px}
 .pl .rk.r1{color:#f5c84b}.pl .rk.r2{color:#c9d2e3}.pl .rk.r3{color:#d39a6a}
 .pl.isOut{opacity:.45}.pl.isOut .score{text-decoration:line-through}
 .outTag{color:#ff7a7a}
+
+/* map picker */
+#settingsBox select#setMap{display:none}
+.mapPick{display:flex;align-items:center;gap:14px;width:100%;padding:10px 14px 10px 10px;background:#0f1729;border:1px solid #1f2b44;border-radius:12px;text-align:left;color:#e6ecf8;cursor:pointer;font:inherit;margin:0 0 22px}
+.mapPick:hover{border-color:#2c3b5c}
+.mapPick.open{margin-bottom:10px;border-color:#3a4c72}
+.mpThumb{flex:none;width:78px;height:50px;border-radius:8px;background:#0a1020;color:#e9b949;display:flex;align-items:center;justify-content:center;padding:4px}
+.mpThumb svg,.mcThumb svg{width:100%;height:100%;display:block}
+.mpTxt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.mpTxt b{font-size:16px;font-weight:700}
+.mpTxt small{font-size:12.5px;color:#8a97b4;font-weight:400}
+.mpChange{font-size:13px;color:#9fb3da;font-weight:600;display:flex;align-items:center;gap:6px}
+.mpChange::after{content:"";width:6px;height:6px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-top:-3px;transition:transform .15s}
+.mapPick.open .mpChange::after{transform:rotate(-135deg);margin-top:3px}
+.mapGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:0 0 22px}
+.mapCard{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px 9px;background:#0f1729;border:1px solid #1f2b44;border-radius:10px;color:#e6ecf8;cursor:pointer;font:inherit}
+.mapCard:hover{border-color:#2c3b5c}
+.mapCard .mcThumb{width:100%;height:46px;color:#53648a;margin-bottom:3px}
+.mapCard b{font-size:13px;font-weight:600}
+.mapCard small{font-size:11px;color:#7d8aa8}
+.mapCard.on{border-color:#e9b949;background:#151d31}
+.mapCard.on .mcThumb{color:#e9b949}
+/* folding game settings */
+.setFold{margin:0 0 18px}
+.setFold>summary{list-style:none;display:flex;align-items:center;gap:10px;cursor:pointer;padding:13px 14px;border:1px solid #1f2b44;border-radius:12px;background:#0f1729;user-select:none}
+.setFold>summary::-webkit-details-marker{display:none}
+.setFold[open]>summary{border-radius:12px 12px 0 0;border-bottom-color:transparent}
+.setFold[open] .setList{border-radius:0 0 12px 12px;border-top:none}
+.sfTitle{font-size:14px;font-weight:700;color:#e6ecf8;flex:none}
+.sfSum{flex:1;min-width:0;font-size:12.5px;color:#8a97b4;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.setFold[open] .sfSum{visibility:hidden}
+.sfChev{flex:none;width:7px;height:7px;border-right:2px solid #8a97b4;border-bottom:2px solid #8a97b4;transform:rotate(45deg);margin:-3px 2px 0 0;transition:transform .15s}
+.setFold[open] .sfChev{transform:rotate(-135deg);margin-top:3px}
 </style>
 <style>
 :root{--bg:#070d1a;--glass:rgba(14,22,42,.82);--glass2:rgba(28,40,70,.75);--line:rgba(255,255,255,.12);--text:#f3f6ff;--muted:#9fb0d0;--gold:#ffc83d;--good:#22c55e;--bad:#ff4d4d;
@@ -995,9 +1028,14 @@ button.opt:hover:not(:disabled){background:#2d4170}
     </section>
 
     <section class="lsec" id="settingsBox">
-      <h2 class="lsecTitle">Game settings</h2>
+      <h2 class="lsecTitle">Map</h2>
+      <select id="setMap"><option value="europe" selected>Europe · 50 territories</option><option value="asia">Asia · 53 territories</option><option value="eurasia">Eurasia · 98 territories</option><option value="americas">Americas · 45 territories</option><option value="africa">Africa · 53 territories</option><option value="world">World · 67 big territories</option><option value="oceania">Oceania · 16 territories</option></select>
+      <button type="button" class="mapPick" id="mapPick"><span class="mpThumb" id="mpThumb"></span><span class="mpTxt"><b id="mpName">Europe</b><small id="mapInfo"></small></span><span class="mpChange">Change</span></button>
+      <div class="mapGrid hidden" id="mapGrid"></div>
+
+      <details class="setFold" id="setFold">
+        <summary><span class="sfTitle">Game settings</span><span class="sfSum" id="setSum"></span><span class="sfChev"></span></summary>
       <div class="setList">
-        <div class="setRow"><span class="setLbl">Map<small id="mapInfo"></small></span><select id="setMap"><option value="europe" selected>Europe · 50 territories</option><option value="asia">Asia · 53 territories</option><option value="eurasia">Eurasia · 98 territories</option><option value="americas">Americas · 45 territories</option><option value="africa">Africa · 53 territories</option><option value="world">World · 67 big territories</option><option value="oceania">Oceania · 16 territories</option></select></div>
         <div class="setRow"><span class="setLbl">Rounds<small id="estTime"></small></span><select id="setRounds"><option>10</option><option>12</option><option>16</option><option selected>20</option><option>24</option><option>30</option><option>36</option><option>40</option></select></div>
         <div class="setRow"><span class="setLbl">Extra rounds<small>Up to this many if everyone votes to continue</small></span><select id="setMax"><option value="0">Off</option><option>16</option><option>25</option><option selected>30</option><option>40</option><option>50</option></select></div>
         <div class="setRow"><span class="setLbl">Time to pick</span><select id="setPick"><option value="15">15 s</option><option value="20" selected>20 s</option><option value="30">30 s</option></select></div>
@@ -1006,6 +1044,7 @@ button.opt:hover:not(:disabled){background:#2d4170}
         <label class="setRow toggle"><span class="setLbl">Blitz<small>A quick question each round decides turn order</small></span><input type="checkbox" id="setBlitz" checked></label>
         <label class="setRow toggle"><span class="setLbl">No googling<small>Leaving the tab during a question counts as wrong</small></span><input type="checkbox" id="setAnti" checked></label>
       </div>
+      </details>
       <button class="primary big" id="startBtn">Start game</button>
     </section>
 
@@ -3868,7 +3907,7 @@ function renderLobby(){
     + (isLocal? `<div class="small" style="width:100%">Choosing for: <select id="colorFor">${V.players.map(p=>`<option value="${p.id}" ${p.id===my?"selected":""}>${esc(p.name)}</option>`).join("")}</select></div>`:"");
   document.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{ if(b.classList.contains("taken")) return; if(!isLocal) store.set("gcq_color",b.dataset.c); send({type:"color",color:b.dataset.c}); });
   const cf=$("#colorFor"); if(cf) cf.onchange=()=>{ localView=cf.value; renderLobby(); };
-  $("#startBtn").disabled=V.players.length<2; syncSegs();
+  $("#startBtn").disabled=V.players.length<2; syncSegs(); syncSetSum(); syncMapPick();
 }
 
 // ---------- map ----------
@@ -4294,11 +4333,40 @@ $("#copyBtn").onclick=()=>navigator.clipboard.writeText($("#shareLink").textCont
 $("#setMap").onchange=()=>{ const m=$("#setMap").value; const [r,mx]= m==="eurasia"?["36","50"] : m==="world"?["30","40"] : m==="oceania"?["10","16"] : ["20","30"]; $("#setRounds").value=r; $("#setMax").value=mx; };
 
 // Turn lobby dropdowns into pill buttons. The hidden <select> stays the source of truth.
-const SEG_IDS=["setMap","setRounds","setMax","setPick","setMc","setHome","botLevel"];
+
+// ---------- map picker: one card with a silhouette; tap to see all maps ----------
+const MAP_KEYS=[...$("#setMap").options].map(o=>o.value), mapThumbCache={};
+function mapThumb(key){
+  if (mapThumbCache[key]) return mapThumbCache[key];
+  const M=(typeof MAPS!=="undefined"&&MAPS[key])? MAPS[key].countries : null; if(!M) return "";
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for (const c of Object.values(M)) c.geo.coordinates.forEach(p=>p[0].forEach(([x,y])=>{ if(y<-60) return; x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y); }));
+  const k=Math.cos(((y0+y1)/2)*Math.PI/180), w=(x1-x0)*k, h=(y1-y0), W=100, H=64, sc=Math.min(W/w,H/h)*0.92, ox=(W-w*sc)/2, oy=(H-h*sc)/2;
+  let d=""; for (const c of Object.values(M)) c.geo.coordinates.forEach(p=>{ const r=p[0]; if(r.length<3) return; let prev=""; d+="M"+r.map(([x,y])=>{ const q=((x-x0)*k*sc+ox).toFixed(1)+","+((y1-y)*sc+oy).toFixed(1); if(q===prev) return null; prev=q; return q; }).filter(Boolean).join("L")+"Z"; });
+  return mapThumbCache[key]=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet"><path d="${d}" fill="currentColor" stroke="#0b1220" stroke-width=".35" stroke-linejoin="round"/></svg>`;
+}
+function mapLabel(key){ const o=[...$("#setMap").options].find(o=>o.value===key); const [n,t]=(o?o.textContent:key).split(" · "); return {name:n.trim(), info:(t||"").trim()}; }
+function syncMapPick(){
+  const key=$("#setMap").value, L=mapLabel(key);
+  $("#mpName").textContent=L.name; $("#mapInfo").textContent=L.info; $("#mpThumb").innerHTML=mapThumb(key);
+  $("#mapGrid").querySelectorAll("[data-map]").forEach(b=>b.classList.toggle("on",b.dataset.map===key));
+}
+function buildMapGrid(){
+  $("#mapGrid").innerHTML=MAP_KEYS.map(k=>{ const L=mapLabel(k); return `<button type="button" class="mapCard" data-map="${k}"><span class="mcThumb">${mapThumb(k)}</span><b>${esc(L.name)}</b><small>${(L.info.match(/\d+/)||[""])[0]}</small></button>`; }).join("");
+  $("#mapGrid").querySelectorAll("[data-map]").forEach(b=>b.onclick=()=>{ const sel=$("#setMap"); sel.value=b.dataset.map; sel.dispatchEvent(new Event("change")); $("#mapGrid").classList.add("hidden"); $("#mapPick").classList.remove("open"); syncMapPick(); syncSegs(); syncSetSum(); });
+}
+$("#mapPick").onclick=()=>{ const g=$("#mapGrid"), open=g.classList.contains("hidden"); if(open && !g.children.length) buildMapGrid(); g.classList.toggle("hidden",!open); $("#mapPick").classList.toggle("open",open); syncMapPick(); };
+function syncSetSum(){
+  const r=$("#setRounds").value, mx=+$("#setMax").value, parts=[`${r} rounds`+(mx>+r?` (up to ${mx})`:"" ), `${$("#setPick").value}s / ${$("#setMc").value}s`, `homeland ${$("#setHome").value} pt${$("#setHome").value==="1"?"":"s"}`];
+  if (!$("#setBlitz").checked) parts.push("no Blitz");
+  $("#setSum").textContent=parts.join(" · ");
+}
+["#setMap","#setRounds","#setMax","#setPick","#setMc","#setHome","#setBlitz","#setAnti"].forEach(id=>$(id).addEventListener("change",()=>{ syncSetSum(); syncMapPick(); }));
+const SEG_IDS=["setRounds","setMax","setPick","setMc","setHome","botLevel"];
 const segLabel=(id,o)=>{ const t=o.textContent.split(" · ")[0].trim(); if(id==="setHome") return t.replace(" points"," pts").replace(" point"," pt"); if(id==="botLevel") return t.replace(" bot",""); return t; };
 function syncSegs(){ for (const id of SEG_IDS){ const sel=document.getElementById(id); if(!sel) continue; const seg=sel.nextElementSibling; if(!seg||!seg.classList.contains("seg")) continue;
   seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===sel.value)); }
-  const ms=document.getElementById("setMap"), mi=document.getElementById("mapInfo"); if(ms&&mi){ const o=ms.options[ms.selectedIndex]; mi.textContent=(o.textContent.split(" · ")[1]||""); } }
+  }
 function buildSegs(){ for (const id of SEG_IDS){ const sel=document.getElementById(id); if(!sel||sel.classList.contains("segd")) continue; sel.classList.add("segd");
   const seg=document.createElement("div"); seg.className="seg"; seg.setAttribute("role","radiogroup");
   const G={setMap:[4,7],setRounds:[4,8],setMax:[3,6]}[id]; if(G){ seg.classList.add("grid"); seg.style.setProperty("--cols",G[0]); seg.style.setProperty("--colsW",G[1]); }

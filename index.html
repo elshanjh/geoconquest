@@ -910,6 +910,18 @@ button.opt:hover:not(:disabled){background:#2d4170}
 .center{text-align:center} #guestWait{margin-top:14px;color:#7f8eac}
 .lobbyCard button.wide{width:100%;margin-top:18px;padding:14px}
 @media (max-width:600px){ .lobbyCard{padding:20px 18px} .roomCode{font-size:32px} .screen.lobbyScreen{padding:16px 10px} }
+
+/* segmented pills (replace dropdowns in the lobby) */
+.setRow:not(.toggle){flex-direction:column;align-items:stretch;gap:10px}
+.lobbyCard select.segd{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:#070d19;border:1px solid #1f2b44;border-radius:12px;padding:4px}
+.seg button{flex:1 1 auto;min-width:52px;background:transparent;border:0;color:#a9b6d0;font-weight:600;font-size:14px;padding:9px 12px;border-radius:9px;box-shadow:none;transition:background .12s,color .12s;white-space:nowrap}
+.seg button:hover{color:#f3f6ff;filter:none;background:#131d31}
+.seg button.on{background:#f3f6ff;color:#0b1220}
+.botRow .seg{flex:1}
+.seg.grid{display:grid;grid-template-columns:repeat(var(--cols),1fr)}
+.seg.grid button{min-width:0;padding:9px 4px}
+@media (min-width:601px){ .seg.grid{grid-template-columns:repeat(var(--colsW),1fr)} }
 @media (max-width:860px){ #modal.spect{left:8px;right:8px;top:auto;bottom:8px;width:auto} #modal.spect #qbox{max-height:45dvh} }
 @media (max-width:860px){
   #game{grid-template-columns:1fr;grid-template-rows:62vh auto;height:auto;min-height:100dvh}
@@ -971,9 +983,9 @@ button.opt:hover:not(:disabled){background:#2d4170}
     <section class="lsec" id="settingsBox">
       <h2 class="lsecTitle">Game settings</h2>
       <div class="setList">
-        <div class="setRow full"><span class="setLbl">Map</span><select id="setMap"><option value="europe" selected>Europe &amp; Caucasus · 50 territories</option><option value="asia">Asia · 53 territories</option><option value="eurasia">Eurasia · 98 territories</option><option value="americas">Americas · 45 territories</option><option value="africa">Africa · 53 territories</option><option value="world">World · 67 big territories</option><option value="oceania">Oceania · 16 territories</option></select></div>
-        <div class="setRow"><span class="setLbl">Rounds<small id="estTime"></small></span><select id="setRounds"><option>8</option><option>10</option><option>12</option><option>16</option><option selected>20</option><option>24</option><option>30</option><option>36</option><option>40</option></select></div>
-        <div class="setRow"><span class="setLbl">Extra rounds<small>Up to this many if everyone votes to continue</small></span><select id="setMax"><option value="0">None</option><option>16</option><option>25</option><option selected>30</option><option>40</option><option>50</option></select></div>
+        <div class="setRow"><span class="setLbl">Map<small id="mapInfo"></small></span><select id="setMap"><option value="europe" selected>Europe · 50 territories</option><option value="asia">Asia · 53 territories</option><option value="eurasia">Eurasia · 98 territories</option><option value="americas">Americas · 45 territories</option><option value="africa">Africa · 53 territories</option><option value="world">World · 67 big territories</option><option value="oceania">Oceania · 16 territories</option></select></div>
+        <div class="setRow"><span class="setLbl">Rounds<small id="estTime"></small></span><select id="setRounds"><option>10</option><option>12</option><option>16</option><option selected>20</option><option>24</option><option>30</option><option>36</option><option>40</option></select></div>
+        <div class="setRow"><span class="setLbl">Extra rounds<small>Up to this many if everyone votes to continue</small></span><select id="setMax"><option value="0">Off</option><option>16</option><option>25</option><option selected>30</option><option>40</option><option>50</option></select></div>
         <div class="setRow"><span class="setLbl">Time to pick</span><select id="setPick"><option value="15">15 s</option><option value="20" selected>20 s</option><option value="30">30 s</option></select></div>
         <div class="setRow"><span class="setLbl">Time to answer</span><select id="setMc"><option value="10">10 s</option><option value="15" selected>15 s</option><option value="20">20 s</option></select></div>
         <div class="setRow"><span class="setLbl">Homeland worth</span><select id="setHome"><option value="1">1 point</option><option value="3">3 points</option><option value="5" selected>5 points</option></select></div>
@@ -3836,7 +3848,7 @@ function renderLobby(){
     + (isLocal? `<div class="small" style="width:100%">Choosing for: <select id="colorFor">${V.players.map(p=>`<option value="${p.id}" ${p.id===my?"selected":""}>${esc(p.name)}</option>`).join("")}</select></div>`:"");
   document.querySelectorAll(".sw").forEach(b=>b.onclick=()=>{ if(b.classList.contains("taken")) return; if(!isLocal) store.set("gcq_color",b.dataset.c); send({type:"color",color:b.dataset.c}); });
   const cf=$("#colorFor"); if(cf) cf.onchange=()=>{ localView=cf.value; renderLobby(); };
-  $("#startBtn").disabled=V.players.length<2;
+  $("#startBtn").disabled=V.players.length<2; syncSegs();
 }
 
 // ---------- map ----------
@@ -4252,6 +4264,21 @@ $("#codeIn").onkeydown=e=>{ if(e.key==="Enter") joinRoomFn(); };
 $("#guestReady").onclick=()=>send({type:"lobbyReady"});
 $("#copyBtn").onclick=()=>navigator.clipboard.writeText($("#shareLink").textContent).then(()=>{ $("#copyBtn").textContent="Copied!"; setTimeout(()=>$("#copyBtn").textContent="Copy",1500); });
 $("#setMap").onchange=()=>{ const m=$("#setMap").value; const [r,mx]= m==="eurasia"?["36","50"] : m==="world"?["30","40"] : m==="oceania"?["10","16"] : ["20","30"]; $("#setRounds").value=r; $("#setMax").value=mx; };
+
+// Turn lobby dropdowns into pill buttons. The hidden <select> stays the source of truth.
+const SEG_IDS=["setMap","setRounds","setMax","setPick","setMc","setHome","botLevel"];
+const segLabel=(id,o)=>{ const t=o.textContent.split(" · ")[0].trim(); if(id==="setHome") return t.replace(" points"," pts").replace(" point"," pt"); if(id==="botLevel") return t.replace(" bot",""); return t; };
+function syncSegs(){ for (const id of SEG_IDS){ const sel=document.getElementById(id); if(!sel) continue; const seg=sel.nextElementSibling; if(!seg||!seg.classList.contains("seg")) continue;
+  seg.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===sel.value)); }
+  const ms=document.getElementById("setMap"), mi=document.getElementById("mapInfo"); if(ms&&mi){ const o=ms.options[ms.selectedIndex]; mi.textContent=(o.textContent.split(" · ")[1]||""); } }
+function buildSegs(){ for (const id of SEG_IDS){ const sel=document.getElementById(id); if(!sel||sel.classList.contains("segd")) continue; sel.classList.add("segd");
+  const seg=document.createElement("div"); seg.className="seg"; seg.setAttribute("role","radiogroup");
+  const G={setMap:[4,7],setRounds:[4,8],setMax:[3,6]}[id]; if(G){ seg.classList.add("grid"); seg.style.setProperty("--cols",G[0]); seg.style.setProperty("--colsW",G[1]); }
+  for (const o of sel.options){ const b=document.createElement("button"); b.type="button"; b.dataset.v=o.value; b.textContent=segLabel(id,o); b.title=o.textContent;
+    b.onclick=()=>{ sel.value=o.value; sel.dispatchEvent(new Event("change")); syncSegs(); }; seg.appendChild(b); }
+  sel.after(seg); }
+  SEG_IDS.forEach(id=>{ const el=document.getElementById(id); if(el) el.addEventListener("change",()=>setTimeout(syncSegs,0)); }); syncSegs(); }
+buildSegs();
 function updEst(){ const e=$("#estTime"); if(!e||!V) return; const n=Math.max(2,(V.players||[]).length), r=+$("#setRounds").value;
   const min=Math.round(r*(n*0.38+($("#setBlitz").checked?0.25:0.05))); e.textContent=`About ${min} min with ${n} players`; }
 ["#setRounds","#setMap","#setBlitz"].forEach(id=>$(id).addEventListener("change",updEst));

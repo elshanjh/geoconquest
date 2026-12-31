@@ -866,6 +866,50 @@ button.opt:hover:not(:disabled){background:#2d4170}
 .ic{width:1.1em;height:1.1em;display:inline-block;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .ic.gold{color:#e9b949} .ic.good{color:#22c55e} .ic.red{color:#ff5a6a} .ic.muted{color:#8796b4} .ic.orange{color:#ff8a3d} .ic.silver{color:#c9d2e3} .ic.bronze{color:#cd7f45}
 #tools button{display:inline-flex;align-items:center;gap:6px}
+
+/* ---------- lobby ---------- */
+.screen.lobbyScreen{background:#060b16;align-items:flex-start;padding:40px 16px}
+.lobbyCard{width:100%;max-width:560px;margin:0 auto;background:#0d1524;border:1px solid #1f2b44;border-radius:16px;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.lobbyHead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:16px}
+.lobbyKicker{font-size:13px;color:#7f8eac;font-weight:500}
+.roomCode{margin:2px 0 0;font-size:38px;font-weight:900;letter-spacing:4px;}
+.roomCode.word{letter-spacing:-.5px;}
+.roomCode{color:#f3f6ff;line-height:1}
+.lobbyCount{font-size:13px;color:#7f8eac;text-align:right;max-width:55%}
+.shareRow{display:flex;gap:8px;margin-bottom:6px}
+.shareRow .link{background:#070d19;border:1px solid #25334f;border-radius:10px;color:#b7c3dc;font-size:12.5px;display:flex;align-items:center;padding:10px 12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;word-break:normal}
+.lobbyCard button.ghost{background:transparent;border:1px solid #2c3a58;color:#e6ecf8;border-radius:10px;white-space:nowrap}
+.lobbyCard button.ghost:hover{border-color:#e9b949;filter:none}
+.lobbyCard button.primary.big{width:100%;background:#e9b949;color:#1b1300;box-shadow:none;padding:14px;font-size:16px;border-radius:10px;margin-top:18px}
+.lobbyCard button.primary.big:disabled{background:#2a3449;color:#7f8eac;opacity:1}
+.lsec{border-top:1px solid #1a253b;margin-top:20px;padding-top:18px}
+.lsecTitle{margin:0 0 12px;font-size:14px;font-weight:700;color:#e6ecf8;letter-spacing:0}
+.plist2{display:flex;flex-direction:column;gap:2px}
+.prow{display:flex;align-items:center;gap:12px;padding:9px 4px;border-radius:10px}
+.prow .av{width:32px;height:32px;box-shadow:none;font-size:14px}
+.prow .nm{font-weight:600;color:#f3f6ff} .prow .meta{font-size:12.5px;color:#7f8eac;font-weight:500}
+.prow .st{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:#7f8eac;font-weight:500}
+.prow .st.ok{color:#22c55e}
+.prow .rm{margin-left:auto;background:transparent;border:0;color:#7f8eac;padding:6px;border-radius:8px} .prow .rm:hover{color:#ff7a7a;background:#1a253b}
+.botRow{display:flex;gap:8px;margin-top:10px} .botRow select{flex:1}
+.lobbyCard select,.lobbyCard input:not([type=checkbox]){background:#070d19;border:1px solid #25334f;border-radius:10px;font-weight:500;color:#e6ecf8}
+.lobbyCard .swatches{gap:10px}
+.lobbyCard .sw{width:28px;height:28px;border:0;box-shadow:none;border-radius:50%;outline:2px solid transparent;outline-offset:3px}
+.lobbyCard .sw.me{outline-color:#f3f6ff;box-shadow:none}
+.lobbyCard .sw.taken{opacity:.9;background:transparent!important;box-shadow:inset 0 0 0 2px var(--c)}
+.setList{border:1px solid #1f2b44;border-radius:12px;overflow:hidden}
+.setRow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border-top:1px solid #1a253b;margin:0;text-transform:none;letter-spacing:0;font-size:14px;color:#e6ecf8;font-weight:500}
+.setRow:first-child{border-top:0}
+.setRow.full{flex-direction:column;align-items:stretch;gap:8px} .setRow.full select{width:100%}
+.setLbl{display:flex;flex-direction:column;gap:2px} .setLbl small{font-size:12px;color:#7f8eac;font-weight:400}
+.setRow select{min-width:110px;padding:8px 10px}
+.toggle{cursor:pointer}
+.toggle input{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:24px;background:#25334f;position:relative;flex:none;cursor:pointer;transition:background .15s;margin:0;padding:0;border:0}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#e6ecf8;transition:transform .15s}
+.toggle input:checked{background:#e9b949} .toggle input:checked::after{transform:translateX(18px);background:#1b1300}
+.center{text-align:center} #guestWait{margin-top:14px;color:#7f8eac}
+.lobbyCard button.wide{width:100%;margin-top:18px;padding:14px}
+@media (max-width:600px){ .lobbyCard{padding:20px 18px} .roomCode{font-size:32px} .screen.lobbyScreen{padding:16px 10px} }
 @media (max-width:860px){ #modal.spect{left:8px;right:8px;top:auto;bottom:8px;width:auto} #modal.spect #qbox{max-height:45dvh} }
 @media (max-width:860px){
   #game{grid-template-columns:1fr;grid-template-rows:62vh auto;height:auto;min-height:100dvh}
@@ -901,31 +945,48 @@ button.opt:hover:not(:disabled){background:#2d4170}
   <footer class="homeFoot">Made for friends · Not for sale</footer>
 </div>
 
-<div id="lobby" class="screen hidden">
-  <div class="card stack">
-    <div><h1 class="logo" style="font-size:32px">Room <span id="roomCode"></span></h1><p class="sub" id="lobbySub">Waiting for players…</p></div>
-    <div id="shareBox" class="row"><div class="link" id="shareLink"></div><button id="copyBtn">Copy</button></div>
-    <div id="localAdd" class="row hidden"><input id="localName" placeholder="Add player name" style="flex:1"><button id="localAddBtn">Add</button></div>
-    <div id="lobbyPlayers" class="stack"></div>
-    <div id="botBox" class="row hidden"><select id="botLevel" style="flex:1"><option value="easy">Easy bot</option><option value="normal" selected>Normal bot</option><option value="hard">Hard bot</option></select><button id="addBotBtn">+ Add bot</button></div>
-    <div><label>Your colour</label><div class="swatches" id="swatches"></div></div>
-    <div id="settingsBox" class="stack">
-      <div><label>Map</label><select id="setMap" style="width:100%"><option value="europe" selected>Europe & Caucasus — 50 territories (~30 min)</option><option value="asia">Asia — 53 territories (~30 min)</option><option value="eurasia">Eurasia — 98 territories (~60 min)</option><option value="americas">Americas — 45 territories (~30 min)</option><option value="africa">Africa — 53 territories (~30 min)</option><option value="world">World — 67 big territories (~45 min)</option><option value="oceania">Oceania — 16 territories (~15 min)</option></select></div>
-      <div class="row">
-        <div style="flex:1"><label>Rounds <span id="estTime" class="small" style="font-weight:400"></span></label><select id="setRounds"><option>8</option><option>10</option><option>12</option><option>16</option><option selected>20</option><option>24</option><option>30</option><option>36</option><option>40</option></select></div>
-        <div style="flex:1"><label>Max (if all vote to continue)</label><select id="setMax"><option value="0">No extra rounds</option><option>16</option><option>25</option><option selected>30</option><option>40</option><option>50</option></select></div>
-        <div style="flex:1"><label>Pick timer</label><select id="setPick"><option value="15">15 s</option><option value="20" selected>20 s</option><option value="30">30 s</option></select></div>
-        <div style="flex:1"><label>Answer timer</label><select id="setMc"><option value="10">10 s</option><option value="15" selected>15 s</option><option value="20">20 s</option></select></div>
+<div id="lobby" class="screen hidden lobbyScreen">
+  <div class="lobbyCard">
+    <header class="lobbyHead">
+      <div>
+        <div class="lobbyKicker" id="lobbyKicker">Room code</div>
+        <h1 class="roomCode" id="roomCode"></h1>
       </div>
-      <div class="row" style="gap:10px"><div style="flex:1"><label>Homeland worth</label><select id="setHome"><option value="1">1 point (like any country)</option><option value="3">3 points</option><option value="5" selected>5 points</option></select></div></div>
-      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:var(--text)"><input type="checkbox" id="setBlitz" checked style="width:18px;height:18px"> Blitz question at the start of each round (decides turn order)</label>
-      <label style="display:flex;gap:8px;align-items:center;text-transform:none;font-size:14px;color:var(--text)"><input type="checkbox" id="setAnti" checked style="width:18px;height:18px"> No googling: leaving the game tab during a question = wrong answer</label>
-      <button class="primary" id="startBtn" style="width:100%">Start game</button>
-    </div>
-    <button id="guestReady" class="primary hidden">I'm ready!</button>
-    <div class="small" id="guestWait">The host will start the game once everyone is ready.</div>
-    <button id="rulesBtn2" style="background:none;color:var(--muted)">How to play</button>
+      <div class="lobbyCount" id="lobbySub">Waiting for players…</div>
+    </header>
+    <div id="shareBox" class="shareRow"><div class="link" id="shareLink"></div><button id="copyBtn" class="ghost">Copy link</button></div>
+    <div id="localAdd" class="row hidden"><input id="localName" placeholder="Add player name" style="flex:1"><button id="localAddBtn">Add</button></div>
+
+    <section class="lsec">
+      <h2 class="lsecTitle">Players</h2>
+      <div id="lobbyPlayers" class="plist2"></div>
+      <div id="botBox" class="botRow hidden"><select id="botLevel"><option value="easy">Easy bot</option><option value="normal" selected>Normal bot</option><option value="hard">Hard bot</option></select><button id="addBotBtn" class="ghost">Add bot</button></div>
+    </section>
+
+    <section class="lsec">
+      <h2 class="lsecTitle">Your colour</h2>
+      <div class="swatches" id="swatches"></div>
+    </section>
+
+    <section class="lsec" id="settingsBox">
+      <h2 class="lsecTitle">Game settings</h2>
+      <div class="setList">
+        <div class="setRow full"><span class="setLbl">Map</span><select id="setMap"><option value="europe" selected>Europe &amp; Caucasus · 50 territories</option><option value="asia">Asia · 53 territories</option><option value="eurasia">Eurasia · 98 territories</option><option value="americas">Americas · 45 territories</option><option value="africa">Africa · 53 territories</option><option value="world">World · 67 big territories</option><option value="oceania">Oceania · 16 territories</option></select></div>
+        <div class="setRow"><span class="setLbl">Rounds<small id="estTime"></small></span><select id="setRounds"><option>8</option><option>10</option><option>12</option><option>16</option><option selected>20</option><option>24</option><option>30</option><option>36</option><option>40</option></select></div>
+        <div class="setRow"><span class="setLbl">Extra rounds<small>Up to this many if everyone votes to continue</small></span><select id="setMax"><option value="0">None</option><option>16</option><option>25</option><option selected>30</option><option>40</option><option>50</option></select></div>
+        <div class="setRow"><span class="setLbl">Time to pick</span><select id="setPick"><option value="15">15 s</option><option value="20" selected>20 s</option><option value="30">30 s</option></select></div>
+        <div class="setRow"><span class="setLbl">Time to answer</span><select id="setMc"><option value="10">10 s</option><option value="15" selected>15 s</option><option value="20">20 s</option></select></div>
+        <div class="setRow"><span class="setLbl">Homeland worth</span><select id="setHome"><option value="1">1 point</option><option value="3">3 points</option><option value="5" selected>5 points</option></select></div>
+        <label class="setRow toggle"><span class="setLbl">Blitz<small>A quick question each round decides turn order</small></span><input type="checkbox" id="setBlitz" checked></label>
+        <label class="setRow toggle"><span class="setLbl">No googling<small>Leaving the tab during a question counts as wrong</small></span><input type="checkbox" id="setAnti" checked></label>
+      </div>
+      <button class="primary big" id="startBtn">Start game</button>
+    </section>
+
+    <button id="guestReady" class="primary big hidden">I'm ready</button>
+    <div class="small center" id="guestWait">The host starts the game once everyone is ready.</div>
     <div class="err" id="lobbyErr"></div>
+    <button id="rulesBtn2" class="linkBtn">How to play</button>
   </div>
 </div>
 
@@ -3757,16 +3818,19 @@ function renderLobby(){
   $("#localAdd").classList.toggle("hidden",!isLocal);
   $("#settingsBox").classList.toggle("hidden",!isHost);
   $("#guestWait").classList.toggle("hidden",isHost);
-  $("#lobbySub").textContent=`${V.players.length}/${V.maxPlayers||10} players`+(isSolo?` — add up to ${(V.maxPlayers||10)-1} bots`:isHost&&!isLocal?" — friends join with this code or the link, or add bots":""); updEst();
-  if (isSolo) $("#roomCode").textContent="Solo";
-  $("#lobbyPlayers").innerHTML=V.players.map((p,i)=>`<div class="pl"><div class="av" style="background:${p.color};--c:${p.color}">${avatarOf(p)}</div><b>${esc(p.name)}</b> ${i===0?'<span class="tag">host</span>':''} ${p.id===myId?'<span class="tag">you</span>':''} ${p.bot?`<span class="tag">${p.level}</span>`:''}<span style="margin-left:auto;font-weight:700">${i===0?"👑":p.bot?(isHost?`<button data-rmbot="${p.id}" style="padding:4px 10px">✕</button>`:"🤖"):(p.lobbyReady?"✅ Ready":"⏳ Not ready")}</span></div>`).join("");
+  $("#lobbySub").textContent=`${V.players.length} of ${V.maxPlayers||10} players`+(isSolo?" · add bots below":isHost&&!isLocal?" · share the code or link":""); $("#lobbyKicker").textContent=isSolo?"Practice":"Room code"; updEst();
+  if (isSolo) $("#roomCode").textContent="Solo"; $("#roomCode").classList.toggle("word",!!isSolo);
+  $("#lobbyPlayers").innerHTML=V.players.map((p,i)=>{
+    const meta=[i===0?"Host":"", p.id===myId?"You":"", p.bot?(p.level[0].toUpperCase()+p.level.slice(1))+" bot":""].filter(Boolean).join(" · ");
+    const st= p.bot? (isHost?`<button class="rm" data-rmbot="${p.id}" title="Remove bot">✕</button>`:"") : i===0? `<span class="st">👑</span>` : p.lobbyReady? `<span class="st ok">✅ Ready</span>` : `<span class="st">Not ready</span>`;
+    return `<div class="prow"><div class="av" style="background:${p.color};--c:${p.color}">${avatarOf(p)}</div><div><div class="nm">${esc(p.name)}</div>${meta?`<div class="meta">${meta}</div>`:""}</div>${st}</div>`; }).join("");
   $("#botBox").classList.toggle("hidden", !isHost || V.players.length>=(V.maxPlayers||10));
   document.querySelectorAll("[data-rmbot]").forEach(b=>b.onclick=()=>send({type:"removeBot",id:b.dataset.rmbot}));
   const guests=V.players.slice(1), readyN=guests.filter(p=>p.lobbyReady).length, allReady=guests.length>0&&readyN===guests.length;
   const meP=V.players.find(p=>p.id===myId);
   $("#guestReady").classList.toggle("hidden", isHost);
-  if (!isHost && meP){ $("#guestReady").innerHTML = meP.lobbyReady? "✅ Ready — tap to undo" : "I'm ready!"; $("#guestReady").className = meP.lobbyReady? "" : "primary"; $("#guestReady").style.width="100%"; }
-  $("#startBtn").textContent = guests.length===0? "Waiting for friends to join…" : allReady? "Everyone's ready — Start game!" : `Start game (${readyN}/${guests.length} ready)`;
+  if (!isHost && meP){ $("#guestReady").innerHTML = meP.lobbyReady? "✅ Ready · tap to undo" : "I'm ready"; $("#guestReady").className = meP.lobbyReady? "ghost big wide" : "primary big"; }
+  $("#startBtn").textContent = guests.length===0? "Waiting for players…" : allReady? "Start game" : `Start game · ${readyN} of ${guests.length} ready`;
   const my=isLocal? (localView||myId) : myId, mine=P(my);
   $("#swatches").innerHTML=V.palette.map(c=>{ const owner=V.players.find(p=>p.color===c); return `<button class="sw ${owner&&owner.id===my?"me":""} ${owner&&owner.id!==my?"taken":""}" style="background:${c};--c:${c}" data-c="${c}" title="${owner?esc(owner.name):""}"></button>`; }).join("")
     + (isLocal? `<div class="small" style="width:100%">Choosing for: <select id="colorFor">${V.players.map(p=>`<option value="${p.id}" ${p.id===my?"selected":""}>${esc(p.name)}</option>`).join("")}</select></div>`:"");
@@ -4189,7 +4253,7 @@ $("#guestReady").onclick=()=>send({type:"lobbyReady"});
 $("#copyBtn").onclick=()=>navigator.clipboard.writeText($("#shareLink").textContent).then(()=>{ $("#copyBtn").textContent="Copied!"; setTimeout(()=>$("#copyBtn").textContent="Copy",1500); });
 $("#setMap").onchange=()=>{ const m=$("#setMap").value; const [r,mx]= m==="eurasia"?["36","50"] : m==="world"?["30","40"] : m==="oceania"?["10","16"] : ["20","30"]; $("#setRounds").value=r; $("#setMax").value=mx; };
 function updEst(){ const e=$("#estTime"); if(!e||!V) return; const n=Math.max(2,(V.players||[]).length), r=+$("#setRounds").value;
-  const min=Math.round(r*(n*0.38+($("#setBlitz").checked?0.25:0.05))); e.textContent=`· ≈${min} min with ${n}`; }
+  const min=Math.round(r*(n*0.38+($("#setBlitz").checked?0.25:0.05))); e.textContent=`About ${min} min with ${n} players`; }
 ["#setRounds","#setMap","#setBlitz"].forEach(id=>$(id).addEventListener("change",updEst));
 $("#startBtn").onclick=()=>send({type:"start",settings:{map:$("#setMap").value,rounds:+$("#setRounds").value,maxRounds:Math.max(+$("#setRounds").value,+$("#setMax").value),pickTime:+$("#setPick").value,mcTime:+$("#setMc").value,blitz:$("#setBlitz").checked,antiCheat:$("#setAnti").checked,homePts:+$("#setHome").value}});
 $("#localAddBtn").onclick=()=>{ const n=$("#localName").value.trim(); if(!n) return; const r=Engine.addPlayer(game,"L"+Math.random().toString(36).slice(2,8),n); if(!r.ok) toast(r.err); $("#localName").value=""; hostBroadcast(); };

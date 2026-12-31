@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>Geo Conquest</title>
+<title>Borderline Geographic</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700;900&display=swap" rel="stylesheet">
 <style>/* required styles */
@@ -837,12 +837,10 @@ button.opt:hover:not(:disabled){background:#2d4170}
 .home::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#060b16 0%,rgba(6,11,22,.92) 30%,rgba(6,11,22,.35) 58%,rgba(6,11,22,.1) 100%);pointer-events:none}
 .homeWrap{position:relative;z-index:2;width:100%;max-width:1180px;margin:0 auto;padding:56px 48px;display:grid;grid-template-columns:minmax(0,1.1fr) 380px;gap:64px;align-items:center}
 .eyebrow{font-size:12px;font-weight:700;letter-spacing:2.6px;text-transform:uppercase;color:#e9b949;margin-bottom:18px}
-.wordmark{margin:0;line-height:.9;font-weight:900;letter-spacing:-1.5px;text-transform:uppercase;font-size:clamp(54px,8vw,104px)}
+.wordmark{margin:0;line-height:.92;font-weight:900;letter-spacing:-1.5px;text-transform:uppercase;font-size:clamp(40px,7.2vw,96px)}
 .wordmark span{display:block} .wm1{color:#f3f6ff} .wm2{color:#e9b949}
 .tagline{max-width:430px;color:#b7c3dc;font-size:18px;line-height:1.5;margin:26px 0 30px;font-weight:400}
-.facts{list-style:none;margin:0;padding:0;display:flex;gap:34px}
-.facts li{display:flex;flex-direction:column;border-left:2px solid #e9b949;padding-left:12px}
-.facts b{font-size:24px;font-weight:800;color:#f3f6ff} .facts span{font-size:12px;text-transform:uppercase;letter-spacing:1.4px;color:#8796b4;font-weight:700}
+.facts{margin:0;color:#7f8eac;font-size:14px;font-weight:500}
 .homePanel{background:#0d1524;border:1px solid #1f2b44;border-radius:16px;padding:28px;box-shadow:0 24px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:12px}
 .homePanel label{margin:0}
 .homePanel input{width:100%;background:#070d19;border-color:#25334f;font-weight:500}
@@ -852,7 +850,7 @@ button.opt:hover:not(:disabled){background:#2d4170}
 .homePanel button.ghost:hover{border-color:#e9b949;filter:none}
 .homePanel .wide{width:100%}
 .joinRow{display:flex;gap:8px} .joinRow input{flex:1;text-transform:uppercase;letter-spacing:4px;font-weight:700;text-align:center}
-.orline{display:flex;align-items:center;gap:10px;color:#6f7f9f;font-size:12px;text-transform:uppercase;letter-spacing:1.2px;font-weight:700;margin:6px 0 0}
+.orline{display:flex;align-items:center;gap:10px;color:#6f7f9f;font-size:13px;font-weight:500;margin:6px 0 0}
 .orline::before,.orline::after{content:"";flex:1;height:1px;background:#1f2b44}
 .linkBtn{background:none!important;color:#8fa0c2!important;padding:6px!important;font-weight:500!important;text-decoration:underline;text-underline-offset:3px}
 .homeFoot{position:absolute;z-index:2;left:48px;bottom:22px;color:#55637f;font-size:12px;letter-spacing:.6px}
@@ -861,7 +859,7 @@ button.opt:hover:not(:disabled){background:#2d4170}
   .screen.home{align-items:flex-start}
   .home::after{background:linear-gradient(180deg,rgba(6,11,22,.35) 0%,rgba(6,11,22,.85) 32%,#060b16 55%)}
   .homeWrap{grid-template-columns:1fr;gap:28px;padding:110px 20px 70px}
-  .tagline{font-size:16px;margin:18px 0 22px} .facts{gap:22px} .facts b{font-size:20px}
+  .tagline{font-size:16px;margin:18px 0 14px}
   .homeFoot{left:20px}
 }
 
@@ -884,20 +882,15 @@ button.opt:hover:not(:disabled){background:#2d4170}
   <svg id="homeMap" aria-hidden="true"></svg>
   <div class="homeWrap">
     <section class="homeIntro">
-      <div class="eyebrow">Geography strategy quiz</div>
-      <h1 class="wordmark"><span class="wm1">Geo</span><span class="wm2">Conquest</span></h1>
-      <p class="tagline">Answer questions to claim territory, hold your homeland and finish with the most land on the map.</p>
-      <ul class="facts">
-        <li><b>7</b><span>maps</span></li>
-        <li><b>3,300+</b><span>questions</span></li>
-        <li><b>2–10</b><span>players</span></li>
-      </ul>
+      <h1 class="wordmark"><span class="wm1">Borderline</span><span class="wm2">Geographic</span></h1>
+      <p class="tagline">A geography quiz where every right answer moves a border. Claim land, guard your homeland, outscore your friends.</p>
+      <p class="facts">7 maps · 3,300+ questions · 2–10 players</p>
     </section>
     <section class="homePanel">
       <label for="nameIn">Your name</label>
       <input id="nameIn" maxlength="16" placeholder="e.g. Elshan" autocomplete="nickname">
       <button class="primary big" id="createBtn">Create a room</button>
-      <div class="orline"><span>or join with a code</span></div>
+      <div class="orline"><span>or join a room</span></div>
       <div class="joinRow"><input id="codeIn" maxlength="5" placeholder="ABCDE" aria-label="Room code"><button id="joinBtn" class="ghost">Join</button></div>
       <button id="soloBtn" class="ghost wide">Play solo against bots</button>
       <button id="localBtn" class="hidden ghost wide">Play on one screen (test)</button>

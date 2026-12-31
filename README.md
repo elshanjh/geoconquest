@@ -1,4 +1,4 @@
-# Geo Conquest — Friends Edition
+# Borderline Geographic — a geography strategy quiz for friends
 
 A geography conquest quiz for 2–4 friends: Europe + Caucasus map, homelands, duels, estimation rounds and Blitz.
 

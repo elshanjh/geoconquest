@@ -668,6 +668,20 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		}
 	}
 .readyrow.justReady{animation:justReady .9s ease}@keyframes justReady{0%{background:rgba(34,197,94,.35);transform:scale(1.02)}100%{background:var(--glass2);transform:none}}
+
+/* folded sidebar sections */
+details.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;user-select:none}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary h3{margin:0}
+details.fold>summary .sumInfo{margin-left:auto;font-size:12px;color:var(--muted,#8a97b4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
+details.fold>summary::after{content:"";width:7px;height:7px;border-right:2px solid #8a97b4;border-bottom:2px solid #8a97b4;transform:rotate(45deg);margin:-3px 2px 0 4px;transition:transform .15s;flex:none}
+details.fold[open]>summary::after{transform:rotate(-135deg);margin-top:3px}
+details.fold[open]>summary{margin-bottom:10px}
+/* ranking */
+.pl .rk{flex:none;width:20px;text-align:center;font-weight:700;font-size:14px;color:#8a97b4;font-variant-numeric:tabular-nums}
+.pl .rk.r1{color:#f5c84b}.pl .rk.r2{color:#c9d2e3}.pl .rk.r3{color:#d39a6a}
+.pl.isOut{opacity:.45}.pl.isOut .score{text-decoration:line-through}
+.outTag{color:#ff7a7a}
 </style>
 <style>
 :root{--bg:#070d1a;--glass:rgba(14,22,42,.82);--glass2:rgba(28,40,70,.75);--line:rgba(255,255,255,.12);--text:#f3f6ff;--muted:#9fb0d0;--gold:#ffc83d;--good:#22c55e;--bad:#ff4d4d;
@@ -1013,8 +1027,8 @@ button.opt:hover:not(:disabled){background:#2d4170}
     <div class="sec"><div class="row" style="justify-content:space-between"><h2 class="fred" id="roundInfo" style="margin:0;font-size:20px"></h2></div><div class="chips" id="orderChips" style="margin-top:8px"></div></div>
     <div class="sec hidden" id="localAs"></div>
     <div class="sec"><h3>Players</h3><div id="plist" class="stack"></div></div>
-    <div class="sec"><h3>Region bonuses</h3><div id="regs"></div></div>
-    <div class="sec"><h3>Log</h3><div id="log"></div></div>
+    <details class="sec fold" id="regFold"><summary><h3>Region bonuses</h3><span class="sumInfo" id="regSum"></span></summary><div id="regs"></div></details>
+    <details class="sec fold" id="logFold"><summary><h3>Game log</h3><span class="sumInfo" id="logSum"></span></summary><div id="log"></div></details>
   </div>
 </div>
 
@@ -3163,6 +3177,7 @@ function startGame(g,settings){
   const s=g.s; if(s.phase!=="lobby") return {ok:false};
   if (s.players.length<2) return {ok:false, err:"Need at least 2 players"};
   Object.assign(s.settings, settings||{});
+  s.players.forEach(p=>{ p.out=false; });
   s.order=shuffle(s.players.map(p=>p.id), g.rnd);
   s.phase="draft"; s.draftIdx=0; setDeadline(g,s.settings.draftTime);
   log(g,"Game started — choose your homelands!"); return {ok:true};
@@ -3365,15 +3380,15 @@ function blitzQuestion(g){
 // ---------- flow ----------
 function roundReady(g){ const s=g.s; if(!s.settings.blitz) return startRound(g); // no Blitz: no ready screen or countdown
   s.phase="ready"; s.ready={}; s.cur=null; s.result=null; s.deadline=0; }
-function checkReady(g){ const s=g.s; if (s.players.filter(p=>p.connected).every(p=>s.ready[p.id])){ s.phase="countdown"; s.deadline=Date.now()+COUNT_MS; } }
+function checkReady(g){ const s=g.s; if (s.players.filter(p=>p.connected&&!p.out).every(p=>s.ready[p.id])){ s.phase="countdown"; s.deadline=Date.now()+COUNT_MS; } }
 function startRound(g){
   const s=g.s; s.turnIdx=0; s.golden=null;
   const isGolden = false; // golden blitz removed (too strong)
   if (!s.settings.blitz){ // same order every round: A,B,C,D, A,B,C,D… (nobody gets two turns in a row)
-    s.roundOrder=s.order.slice(); return beginTurn(g);
+    s.roundOrder=s.order.filter(id=>!P(g,id).out); return beginTurn(g);
   }
   const q=blitzQuestion(g); g.secret=q.secret;
-  s.phase="blitz"; s.cur={q:q.pub, answers:{}, answering:s.players.map(p=>p.id), golden:isGolden, shownAt:Date.now()};
+  s.phase="blitz"; s.cur={q:q.pub, answers:{}, answering:alive(g).map(p=>p.id), golden:isGolden, shownAt:Date.now()};
   setDeadline(g,s.settings.blitzTime);
 }
 function resolveBlitz(g){
@@ -3381,7 +3396,7 @@ function resolveBlitz(g){
   const right=c.answering.filter(id=>c.answers[id]&&c.answers[id].choice===sec.correct).sort((a,b)=>c.answers[a].ms-c.answers[b].ms);
   const prev = s.roundOrder.length? s.roundOrder.filter((v,i,a)=>a.indexOf(v)===i) : s.order;
   const rest = prev.filter(id=>!right.includes(id));
-  s.roundOrder = right.concat(rest);
+  s.roundOrder = right.concat(rest).filter(id=>!P(g,id).out);
   if (c.golden && right.length){ s.golden=right[0]; s.roundOrder.push(right[0]); log(g, `${P(g,right[0]).name} won the Golden Blitz — extra turn!`); }
   else if (right.length) log(g, `${P(g,right[0]).name} won the Blitz and moves first`);
   else log(g, "Nobody got the Blitz right");
@@ -3389,8 +3404,12 @@ function resolveBlitz(g){
   s.phase="blitzResult"; s.deadline=Date.now()+BLITZ_RESULT_MS; g.secret=null;
 }
 function beginTurn(g){ const s=g.s; s.phase="turn"; s.cur={attacker:active(g), extra: s.golden && s.turnIdx===s.roundOrder.length-1}; s.result=null; setDeadline(g,s.settings.pickTime); }
+const alive=g=>g.s.players.filter(p=>!p.out);
 function nextTurn(g){
-  const s=g.s; s.turnIdx++;
+  const s=g.s;
+  if (alive(g).length<=1 && s.players.length>1) return endGame(g);   // everyone else has been wiped off the map
+  s.turnIdx++;
+  while (s.turnIdx<s.roundOrder.length && P(g,s.roundOrder[s.turnIdx]).out) s.turnIdx++;   // skip players who are out
   if (s.turnIdx>=s.roundOrder.length){ s.round++; if(s.round>s.settings.rounds) return s.settings.rounds<s.settings.maxRounds ? startVote(g) : endGame(g); return roundReady(g); }
   beginTurn(g);
 }
@@ -3404,7 +3423,7 @@ function checkVote(g, timeout){
 function endGame(g){
   const s=g.s; s.phase="end"; s.cur=null; s.deadline=0;
   s.winner=s.players.map(p=>({id:p.id,...score(g,p.id)})).sort((a,b)=>b.pts-a.pts||b.countries-a.countries);
-  log(g, `${P(g,s.winner[0].id).name} rules Europe!`);
+  log(g, alive(g).length===1 && s.players.length>1 ? `${P(g,s.winner[0].id).name} conquered every rival and wins!` : `${P(g,s.winner[0].id).name} wins!`);
 }
 
 function act(g,pid,a){
@@ -3477,6 +3496,7 @@ function capture(g,pid,code,def){
   if (A.homeland===code && A.hearts===0) A.hearts=1;
   const hp=s.settings.homePts||1, isHome=s.players.some(p=>p.homeland===code), star=isHome&&hp>1?` ★ homeland worth ${hp} pts`:"";
   log(g, (dp? `${A.name} conquered ${M[code].name} from ${dp.name}` : `${A.name} took ${M[code].name}`)+star);
+  if (dp && !dp.out && owned(g,def).length===0){ dp.out=true; log(g,`☠ ${dp.name} lost their last territory and is out`); }
   return dp && dp.homeland===code ? "homeland" : "captured";
 }
 function resolve(g){
@@ -3998,6 +4018,7 @@ function renderHud(){
   else if (v.phase==="vote") t="🗳 Continue or finish?";
   else if (v.phase==="blitz"||v.phase==="blitzResult") t= `⚡ ${v.cur&&v.cur.golden?"Golden ":""}Blitz — round ${v.round}`;
   else if (v.phase==="end") t="🏆 Game over";
+  if (v.phase!=="end" && P(my) && P(my).out && !isLocal) t=`☠ You're out — no territory left. ${t.replace(/<[^>]+>/g,"")}`;
   else if (v.cur&&v.cur.target) t=`${pname(v.cur.attacker)} ⚔️ ${esc(C[v.cur.target].name)}`;
   let nx="";
   if (["turn","intro","question","duel1","duel1reveal","duel2","result"].includes(v.phase) && v.roundOrder && v.roundOrder.length){
@@ -4022,15 +4043,22 @@ function renderSide(){
   $("#roundInfo").textContent= v.phase==="draft"?"Homeland draft": v.phase==="end"?"Final results":`Round ${Math.min(v.round,v.settings.rounds)} / ${v.settings.rounds}`;
   const actId= v.phase==="draft"? v.draftTurn : v.cur&&v.cur.attacker;
   $("#orderChips").innerHTML = (v.roundOrder&&v.roundOrder.length&&!["draft","end","blitz"].includes(v.phase)) ? v.roundOrder.map((id,i)=>{ const p=P(id); const now=i===v.turnIdx&&!["blitzResult"].includes(v.phase); return `<span class="chip ${now?"now":""}" style="--c:${p.color};${now?"":`color:${p.color}`}">${i+1}. ${esc(p.name)}${v.golden===id&&i===v.roundOrder.length-1?" ⭐":""}</span>`; }).join("") : "";
-  const order=v.players.slice().sort((a,b)=>v.scores[b.id].pts-v.scores[a.id].pts).map(p=>p.id);
-  $("#plist").innerHTML=order.map(id=>{ const p=P(id),s=v.scores[id],holds=p.homeland&&v.owner[p.homeland]===id;
-    return `<div class="pl ${id===actId&&v.phase!=="end"?"active":""}" style="--c:${p.color}"><div class="av" style="background:${p.color};--c:${p.color}">${avatarOf(p)}</div><div><div><b>${esc(p.name)}</b> ${id===myId&&!isLocal?'<span class="tag">you</span>':''} ${p.connected?'':'<span class="tag">offline</span>'}</div><div class="small">${s.countries} 🚩 ${p.homeland?`· <span class="hearts">${holds?"♥".repeat(p.hearts):"homeland lost"}</span>`:""}${s.regions.length?` · +${s.regions.map(k=>MAP.regions[k].bonus).reduce((a,b)=>a+b,0)} bonus`:""}</div></div><div class="score">${s.pts}</div></div>`; }).join("");
+  const order=v.players.slice().sort((a,b)=>(!!a.out-!!b.out)||v.scores[b.id].pts-v.scores[a.id].pts||v.scores[b.id].countries-v.scores[a.id].countries).map(p=>p.id);
+  let rank=0, lastPts=null;
+  $("#plist").innerHTML=order.map((id,i)=>{ const p=P(id),s=v.scores[id],holds=p.homeland&&v.owner[p.homeland]===id;
+    if (!p.out && s.pts!==lastPts){ rank=i+1; lastPts=s.pts; }   // equal points share a place
+    const rk = p.out? '<span class="rk out">–</span>' : `<span class="rk r${rank}">${rank}</span>`;
+    const sub = p.out? '<span class="outTag">Out · no territory left</span>' : `${s.countries} 🚩 ${p.homeland?`· <span class="hearts">${holds?"♥".repeat(p.hearts):"homeland lost"}</span>`:""}${s.regions.length?` · +${s.regions.map(k=>MAP.regions[k].bonus).reduce((a,b)=>a+b,0)} bonus`:""}`;
+    return `<div class="pl ${id===actId&&v.phase!=="end"?"active":""} ${p.out?"isOut":""}" style="--c:${p.color}">${rk}<div class="av" style="background:${p.color};--c:${p.color}">${avatarOf(p)}</div><div style="min-width:0;flex:1"><div><b>${esc(p.name)}</b> ${id===myId&&!isLocal?'<span class="tag">you</span>':''} ${p.connected?'':'<span class="tag">offline</span>'}</div><div class="small">${sub}</div></div><div class="score">${s.pts}</div></div>`; }).join("");
   $("#regs").innerHTML=`<div class="small" style="margin-bottom:6px">Tap a region to see its countries</div>`+Object.entries(MAP.regions).map(([k,r])=>{ const bars=v.players.map(p=>{ const n=r.members.filter(c=>v.owner[c]===p.id).length; return n?`<i style="width:${100*n/r.members.length}%;background:${p.color}"></i>`:""; }).join("");
     const holder=v.players.find(p=>v.scores[p.id].regions.includes(k));
     const members = openRegion===k ? `<div class="regmembers">${r.members.map(c=>{ const o=v.owner[c]; return `<span style="--oc:${o?P(o).color:"#5b6b88"}">${esc(C[c].name)}</span>`; }).join("")}</div>` : "";
     return `<div class="reg ${openRegion===k?"open":""}" data-reg="${k}"><span>${holder?"👑 ":""}${esc(r.name)} <span class="small">· ${r.members.length}</span></span><b>+${r.bonus}</b><div class="bar">${bars}</div>${members}</div>`; }).join("");
   document.querySelectorAll("[data-reg]").forEach(el=>el.onclick=()=>{ openRegion = openRegion===el.dataset.reg? null : el.dataset.reg; renderGame(); });
   $("#log").innerHTML=v.log.map(l=>`<div>${esc(l)}</div>`).join("");
+  const myHeld = Object.keys(MAP.regions).filter(k=>(v.scores[myId]||{regions:[]}).regions.includes(k)).length;
+  $("#regSum").textContent = `${Object.keys(MAP.regions).length} regions`+(myHeld?` · you hold ${myHeld}`:"");
+  $("#logSum").textContent = v.log.length? v.log[v.log.length-1].replace(/^(.{0,38}).*$/,(m,a)=>m.length>38?a+"…":m) : "";
   const la=$("#localAs");
   if (isLocal&&v.players.length){ la.classList.remove("hidden"); la.innerHTML=`<h3>Acting as (hot-seat)</h3><div class="row">${v.players.map(p=>`<button data-as="${p.id}" style="padding:6px 10px;border:2px solid ${actingAs()===p.id?p.color:'transparent'}">${esc(p.name)}</button>`).join("")}</div>`; la.querySelectorAll("[data-as]").forEach(b=>b.onclick=()=>{localView=b.dataset.as;renderGame();}); }
   else la.classList.add("hidden");
@@ -4193,8 +4221,8 @@ function renderResult(q,r,c){
 }
 function renderEnd(box){
   const w=V.winner; if(box.dataset.key==="end") return; box.dataset.key="end"; box.dataset.sig="";
-  box.innerHTML=`<div class="qtop" style="--g1:#ffb01f;--g2:#ff5fb0;text-align:center"><div class="tier">Final results</div><div class="vs" style="font-size:26px">🏆 ${esc(P(w[0].id).name)} rules Europe!</div></div><div class="qbody">`
-    + w.map((r,i)=>`<div class="res-row"><span>${["🥇","🥈","🥉","4."][i]} ${pname(r.id)}</span><span><b style="font-family:Roboto,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:20px">${r.pts}</b> <span class="small">${r.countries} 🚩${r.regions.length?" · "+r.regions.map(k=>MAP.regions[k].name).join(", "):""}</span></span></div>`).join("")
+  box.innerHTML=`<div class="qtop" style="--g1:#ffb01f;--g2:#ff5fb0;text-align:center"><div class="tier">Final results</div><div class="vs" style="font-size:26px">🏆 ${esc(P(w[0].id).name)} ${V.players.filter(p=>!p.out).length===1&&V.players.length>1?"conquered every rival!":"wins!"}</div></div><div class="qbody">`
+    + w.map((r,i)=>`<div class="res-row"><span>${["🥇","🥈","🥉"][i]||`<span class="small" style="display:inline-block;width:22px;text-align:center">${i+1}.</span>`} ${pname(r.id)}${P(r.id).out?' <span class="small outTag">out</span>':""}</span><span><b style="font-family:Roboto,system-ui,-apple-system,'Segoe UI',sans-serif;font-size:20px">${r.pts}</b> <span class="small">${r.countries} 🚩${r.regions.length?" · "+r.regions.map(k=>MAP.regions[k].name).join(", "):""}</span></span></div>`).join("")
     + `<div class="row" style="margin-top:16px;justify-content:center"><button id="viewMap">View map</button>${isHost?'<button class="primary" id="againBtn">🔄 New game (same room)</button>':'<span class="small">Waiting for the host to start a new game…</span>'}</div></div>`;
   $("#viewMap").onclick=()=>{ endDismissed=true; $("#modal").classList.add("hidden"); };
   if (isHost) $("#againBtn").onclick=()=>send({type:"newgame"});
